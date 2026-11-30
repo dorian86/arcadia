@@ -52,14 +52,7 @@
             <DockPanel LastChildFill="True">
                 <!-- Brand -->
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="24,22,0,24">
-                    <Grid Width="34" Height="34">
-                        <Ellipse Fill="{DynamicResource AccentGlow}" Margin="-14" Opacity="0.8"/>
-                        <Border CornerRadius="10" Background="{DynamicResource LogoGradient}"/>
-                        <Border CornerRadius="10" BorderThickness="1" BorderBrush="#40FFFFFF"/>
-                        <Path Data="M 6.5,19 L 12,5 L 17.5,19 M 8.6,14 L 15.4,14" Stroke="White" StrokeThickness="2.4"
-                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                              Width="24" Height="24" Stretch="None" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,1,0,0"/>
-                    </Grid>
+                    <Image Source="pack://application:,,,/Arcadia;component/Assets/Logo.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="ARCADIA" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
                         <TextBlock Text="Game Launcher" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,-1,0,0"/>

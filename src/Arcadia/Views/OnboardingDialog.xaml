@@ -32,11 +32,7 @@
             <Grid Visibility="{Binding IsWelcome, Converter={StaticResource BoolToVis}}">
                 <Ellipse Fill="{DynamicResource AccentGlow}" Width="700" Height="700" Margin="0,-360,0,0" VerticalAlignment="Top" Opacity="0.55"/>
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="600">
-                    <Grid Width="96" Height="96" HorizontalAlignment="Center">
-                        <Border CornerRadius="26" Background="{DynamicResource LogoGradient}"/>
-                        <TextBlock Text="A" FontFamily="{StaticResource DisplayFont}" FontSize="52" FontWeight="Bold" Foreground="White"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-4,0,0"/>
-                    </Grid>
+                    <Image Source="pack://application:,,,/Arcadia;component/Assets/Logo.png" Width="112" Height="112" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
                     <TextBlock Text="Bienvenue dans Arcadia" Style="{StaticResource StepTitle}" FontSize="36" HorizontalAlignment="Center" Margin="0,26,0,0"/>
                     <TextBlock Text="Tous tes jeux PC réunis au même endroit. On prépare ta bibliothèque en quelques petites étapes."
                                Style="{StaticResource StepText}" TextAlignment="Center" FontSize="15"/>
