@@ -40,6 +40,8 @@
                     </Rectangle.Fill>
                 </Rectangle>
             </Grid>
+            <!-- ARCADIA+: living background (built and animated only while ARCADIA+ is on) -->
+            <c:AuroraBackground x:Name="Aurora" Visibility="Collapsed"/>
             <Ellipse x:Name="AmbientTop" Width="1400" Height="1000" HorizontalAlignment="Right" VerticalAlignment="Top"
                      Margin="0,-560,-420,0" Opacity="0.30"/>
             <Ellipse x:Name="AmbientBottom" Width="1100" Height="900" HorizontalAlignment="Left" VerticalAlignment="Bottom"
@@ -48,16 +50,72 @@
         </Grid>
 
         <!-- ============================ Sidebar ============================ -->
-        <Border Grid.Column="0" Background="#D90E1118" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,1,0">
+        <!-- ARCADIA+: the sidebar floats, with a soft shadow under it -->
+        <Border Grid.Column="0" Background="{DynamicResource PanelShadowBrush}" Margin="-30,-10,-40,-40" Opacity="0.9"
+                IsHitTestVisible="False" Style="{StaticResource PlusOnly}"/>
+        <Border x:Name="Sidebar" Grid.Column="0" BorderThickness="0,0,1,0">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="#D90E1118"/>
+                    <Setter Property="BorderBrush" Value="{StaticResource Stroke}"/>
+                    <Style.Triggers>
+                        <!-- ARCADIA+: frosted glass, lit edge -->
+                        <Trigger Property="c:Fx.Plus" Value="True">
+                            <Setter Property="Margin" Value="14,14,2,14"/>
+                            <Setter Property="CornerRadius" Value="24"/>
+                            <Setter Property="BorderThickness" Value="1.2"/>
+                            <Setter Property="Background">
+                                <Setter.Value>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.4,1">
+                                        <GradientStop Color="#9C0D1222" Offset="0"/>
+                                        <GradientStop Color="#B00A0D18" Offset="0.6"/>
+                                        <GradientStop Color="#C808090F" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Setter.Value>
+                            </Setter>
+                            <Setter Property="BorderBrush">
+                                <Setter.Value>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#104A7BFF" Offset="0"/>
+                                        <GradientStop Color="#804A7BFF" Offset="0.32"/>
+                                        <GradientStop Color="#408B6CFF" Offset="0.7"/>
+                                        <GradientStop Color="#084A7BFF" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <DockPanel LastChildFill="True">
                 <!-- Brand -->
-                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="24,22,0,24">
-                    <Image Source="pack://application:,,,/Arcadia;component/Assets/Logo.png" Width="38" Height="38" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="24,22,0,18">
+                    <Grid Width="38" Height="38">
+                        <!-- ARCADIA+: halo and a light turning around the logo -->
+                        <Grid x:Name="LogoHalo" Visibility="{Binding RelativeSource={RelativeSource Self}, Path=(c:Fx.Plus), Converter={StaticResource BoolToVis}}">
+                            <Ellipse Fill="{DynamicResource AccentGlow}" Margin="-16" Opacity="0.55"/>
+                            <Ellipse Margin="-3" StrokeThickness="1.6" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.Stroke>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#00FFFFFF" Offset="0.2"/>
+                                        <GradientStop Color="#E6A9C4FF" Offset="0.5"/>
+                                        <GradientStop Color="#004A7BFF" Offset="0.8"/>
+                                    </LinearGradientBrush>
+                                </Ellipse.Stroke>
+                                <Ellipse.RenderTransform><RotateTransform x:Name="LogoSpin"/></Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Grid>
+                        <Image Source="pack://application:,,,/Arcadia;component/Assets/Logo.png" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    </Grid>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="ARCADIA" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
                         <TextBlock Text="Game Launcher" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,-1,0,0"/>
                     </StackPanel>
                 </StackPanel>
+
+                <!-- ARCADIA+ switch -->
+                <Button x:Name="PlusSwitch" DockPanel.Dock="Top" Style="{StaticResource PlusSwitch}" Margin="20,0,20,18"
+                        c:Ui.IsActive="{Binding Settings.ArcadiaPlus}" Command="{Binding ToggleArcadiaPlusCommand}"/>
 
                 <!-- Bottom actions -->
                 <StackPanel DockPanel.Dock="Bottom" Margin="16,8,16,16">
@@ -114,7 +172,26 @@
 
                 <!-- Navigation -->
                 <ScrollViewer VerticalScrollBarVisibility="Auto" c:SmoothScroll.IsEnabled="True">
-                    <StackPanel Margin="16,0,16,8">
+                    <Grid x:Name="NavHost">
+                    <!-- ARCADIA+: light that glides to the active entry (positioned by MainWindow.Plus) -->
+                    <Canvas IsHitTestVisible="False">
+                        <Grid x:Name="NavGlider" Height="42" Opacity="0">
+                            <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
+                            <Border Background="{DynamicResource AccentGlow}" Margin="-34,-18,60,-18" Opacity="0.6"/>
+                            <Border CornerRadius="12" Background="{StaticResource NavPillBrush}" BorderThickness="1">
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#70A9C4FF" Offset="0"/>
+                                        <GradientStop Color="#208B6CFF" Offset="0.6"/>
+                                        <GradientStop Color="#00A9C4FF" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
+                            </Border>
+                            <Border Width="3.5" Height="20" CornerRadius="1.75" HorizontalAlignment="Left" Margin="1,0,0,0"
+                                    Background="{DynamicResource AccentGradient}"/>
+                        </Grid>
+                    </Canvas>
+                    <StackPanel x:Name="NavList" Margin="16,0,16,8">
                         <TextBlock Text="BIBLIOTHÈQUE" Style="{StaticResource Overline}" Margin="14,0,0,8"/>
                         <RadioButton Style="{StaticResource NavItem}" c:Ui.Glyph="&#xE80F;" Content="Accueil"
                                      IsChecked="{Binding Section, Converter={StaticResource EqualsToBool}, ConverterParameter={x:Static vm:Section.Home}}"/>
@@ -239,6 +316,7 @@
                             </ItemsControl>
                         </StackPanel>
                     </StackPanel>
+                    </Grid>
                 </ScrollViewer>
             </DockPanel>
         </Border>

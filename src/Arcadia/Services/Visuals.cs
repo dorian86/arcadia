@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
@@ -225,6 +226,51 @@ public static class ThemeService
             new(Color.FromArgb(0x00, mid.R, mid.G, mid.B), 1),
         }));
         resources["AccentColor"] = p.A;
+    }
+
+    // ------------------------------------------------------------------------------------
+    // ARCADIA+ glass palette
+    // ------------------------------------------------------------------------------------
+
+    /// <summary>Surfaces of the light interface (opaque) and of ARCADIA+ (frosted glass over the living background).</summary>
+    private static readonly (string Key, Color Light, Color Plus)[] GlassPalette =
+    {
+        ("Bg1", Color.FromRgb(0x0E, 0x11, 0x18), Color.FromArgb(0xC8, 0x0E, 0x12, 0x1E)),
+        ("Surface", Color.FromRgb(0x14, 0x18, 0x22), Color.FromArgb(0xA6, 0x16, 0x1C, 0x2E)),
+        ("Surface2", Color.FromRgb(0x1A, 0x1F, 0x2B), Color.FromArgb(0xB8, 0x1D, 0x24, 0x38)),
+        ("Surface3", Color.FromRgb(0x23, 0x29, 0x38), Color.FromArgb(0xCC, 0x28, 0x31, 0x4A)),
+        ("Stroke", Color.FromRgb(0x22, 0x28, 0x38), Color.FromArgb(0x2E, 0xA8, 0xBC, 0xFF)),
+        ("StrokeStrong", Color.FromRgb(0x2F, 0x37, 0x49), Color.FromArgb(0x55, 0xA8, 0xBC, 0xFF)),
+    };
+
+    /// <summary>
+    /// Turns the surfaces into frosted glass (ARCADIA+) or back to the opaque light interface. The palette brushes
+    /// are used as StaticResource everywhere: they are changed in place, so every panel follows.
+    /// </summary>
+    public static void ApplyGlass(ResourceDictionary resources, bool plus, bool animate)
+    {
+        foreach (var (key, light, glass) in GlassPalette)
+        {
+            if (resources[key] is not SolidColorBrush brush) continue;
+            var target = plus ? glass : light;
+            if (brush.IsFrozen)
+            {
+                // a frozen brush cannot change: replace it (DynamicResource users follow)
+                resources[key] = new SolidColorBrush(target);
+                continue;
+            }
+            if (!animate)
+            {
+                brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
+                brush.Color = target;
+                continue;
+            }
+            brush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(target, TimeSpan.FromMilliseconds(600))
+            {
+                EasingFunction = new System.Windows.Media.Animation.CubicEase(),
+                FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd,
+            });
+        }
     }
 
     public static Color Lerp(Color a, Color b, double t) => Color.FromRgb(

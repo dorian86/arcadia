@@ -43,6 +43,8 @@ public partial class App : Application
         public bool Perf;
         public bool Hover;
         public string? Theme;
+        public bool? Plus;
+        public bool TogglePlus;
         public string? MakeDemo;
         public int? UpdatedFrom;
         public string? Keys;
@@ -81,6 +83,8 @@ public partial class App : Application
                     case "--perf": o.Perf = true; break;
                     case "--hover": o.Hover = true; break;
                     case "--theme": o.Theme = Next(); break;
+                    case "--plus": o.Plus = Next() != "off"; break; // ARCADIA+ on/off without the transition
+                    case "--toggle-plus": o.TogglePlus = true; break; // switches ARCADIA+ with its transition
                     case "--make-demo": o.MakeDemo = Next(); break;
                     case "--updated": o.UpdatedFrom = int.TryParse(Next(), out var pid) ? pid : 0; break;
                     case "--keys": o.Keys = Next(); break;
@@ -321,6 +325,7 @@ public partial class App : Application
 
         if (o.Theme != null)
             foreach (var theme in o.Theme.Split('+')) { vm.ApplyUiTheme(theme); await Task.Delay(700); } // "switch+ps5": several themes in a row
+        if (o.Plus is bool plus) { vm.Settings.ArcadiaPlus = plus; await Task.Delay(300); }
         // --stats-period day|week|month|year|all (and --stats-date yyyy-mm-dd is not needed: today)
         if (o.StatsPeriod != null && Enum.TryParse<Services.StatsPeriod>(o.StatsPeriod, true, out var period)) vm.PeriodStats.Kind = period;
         if (o.Section != null && Enum.TryParse<Section>(o.Section, true, out var section)) vm.Section = section;
@@ -363,6 +368,7 @@ public partial class App : Application
             }
         }
 
+        if (o.TogglePlus) vm.ToggleArcadiaPlusCommand.Execute(null);
         await Task.Delay(o.SnapshotDelay);
         if (o.Mouse != null) await DevMouse.RunAsync(window, o.Mouse);
         if (o.Keys != null)

@@ -59,6 +59,23 @@
                     </Grid>
                     <Border Style="{StaticResource Divider}"/>
 
+                    <!-- ARCADIA+ -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center" Margin="0,0,18,0">
+                            <TextBlock Text="ARCADIA+" Style="{StaticResource RowTitle}"/>
+                            <TextBlock Style="{StaticResource RowHint}"
+                                       Text="Habillage immersif de l'interface Arcadia : fond animé, verre dépoli, cartes en relief qui suivent la souris, lumières et transitions. Sur un PC moins puissant, gardez le mode léger : la même interface, sans effets."/>
+                            <TextBlock Style="{StaticResource RowHint}" Text="{Binding ArcadiaPlusAdvice}" Margin="0,4,0,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Style="{StaticResource PlusSwitch}" Width="250" VerticalAlignment="Center"
+                                c:Ui.IsActive="{Binding Settings.ArcadiaPlus}" Command="{Binding ToggleArcadiaPlusCommand}"/>
+                    </Grid>
+                    <Border Style="{StaticResource Divider}"/>
+
                     <!-- Wallpaper of the default interface -->
                     <Grid>
                         <Grid.ColumnDefinitions>

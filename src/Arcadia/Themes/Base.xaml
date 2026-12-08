@@ -119,6 +119,39 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Style.Triggers>
+            <!-- ARCADIA+: larger titles lit from the side -->
+            <Trigger Property="c:Fx.Plus" Value="True">
+                <Setter Property="FontSize" Value="40"/>
+                <Setter Property="FontWeight" Value="Bold"/>
+                <Setter Property="Foreground">
+                    <Setter.Value>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.4">
+                            <GradientStop Color="#FFFFFFFF" Offset="0"/>
+                            <GradientStop Color="#FFE4E9FF" Offset="0.45"/>
+                            <GradientStop Color="#FFA9BCFF" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ARCADIA+: parts shown only in the light interface, or only in ARCADIA+ -->
+    <Style x:Key="PlusHidden" TargetType="FrameworkElement">
+        <Style.Triggers>
+            <Trigger Property="c:Fx.Plus" Value="True">
+                <Setter Property="Visibility" Value="Collapsed"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="PlusOnly" TargetType="FrameworkElement">
+        <Setter Property="Visibility" Value="Collapsed"/>
+        <Style.Triggers>
+            <Trigger Property="c:Fx.Plus" Value="True">
+                <Setter Property="Visibility" Value="Visible"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="PageSubtitle" TargetType="TextBlock">

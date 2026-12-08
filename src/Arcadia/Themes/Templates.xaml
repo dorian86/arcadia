@@ -145,16 +145,21 @@
     <Style x:Key="GameCardButton" TargetType="Button">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
         <Setter Property="c:HoverZoom.IsEnabled" Value="True"/>
+        <Setter Property="c:Fx.Tilt" Value="True"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <StackPanel Background="Transparent">
+                    <StackPanel x:Name="LiftHost" Background="Transparent">
+                        <StackPanel.RenderTransform><TranslateTransform/></StackPanel.RenderTransform>
                         <Grid x:Name="CoverHost" RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
-                            <c:AspectRatioBox Ratio="1.5">
+                            <c:AspectRatioBox x:Name="TiltHost" Ratio="1.5">
                                 <Grid>
+                                    <!-- ARCADIA+: halo in the colour of the game -->
+                                    <Border x:Name="ColorGlow" Background="{Binding AccentColor, Converter={StaticResource HexToGlow}}"
+                                            Margin="-50,-36,-50,-44" Opacity="0" IsHitTestVisible="False"/>
                                     <!-- Pre-rendered soft shadow (no live blur) -->
                                     <Border x:Name="Shadow" Background="{DynamicResource CardShadowBrush}"
                                            Margin="-36,-26,-36,-46" Opacity="0.45" IsHitTestVisible="False"/>
@@ -191,6 +196,9 @@
                                             </LinearGradientBrush>
                                         </Border.Background>
                                     </Border>
+
+                                    <!-- ARCADIA+: light that follows the mouse (Fx.Tilt) -->
+                                    <Border x:Name="Glare" CornerRadius="12" Opacity="0" IsHitTestVisible="False"/>
 
                                     <!-- Missing file -->
                                     <Border CornerRadius="12" Background="#A6080A0E" Visibility="{Binding IsMissing, Converter={StaticResource BoolToVis}}">
@@ -246,6 +254,21 @@
                                     <Border x:Name="Hairline" CornerRadius="12" BorderThickness="1" BorderBrush="{StaticResource HairlineLight}"/>
                                     <Border x:Name="AccentRing" CornerRadius="13" BorderThickness="2" Margin="-1" Opacity="0"
                                             BorderBrush="{DynamicResource AccentGradient}" IsHitTestVisible="False"/>
+                                    <!-- ARCADIA+: iridescent ring turning around the hovered card -->
+                                    <Border x:Name="PlusRing" CornerRadius="14" BorderThickness="2.5" Margin="-2" Opacity="0" IsHitTestVisible="False">
+                                        <Border.BorderBrush>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <LinearGradientBrush.RelativeTransform>
+                                                    <RotateTransform CenterX="0.5" CenterY="0.5"/>
+                                                </LinearGradientBrush.RelativeTransform>
+                                                <GradientStop Color="#FFA9C4FF" Offset="0"/>
+                                                <GradientStop Color="#FF8B6CFF" Offset="0.3"/>
+                                                <GradientStop Color="#FFFF6FB5" Offset="0.55"/>
+                                                <GradientStop Color="#FF2FD5FF" Offset="0.8"/>
+                                                <GradientStop Color="#FFA9C4FF" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.BorderBrush>
+                                    </Border>
                                     <Button x:Name="PlayBtn" Style="{StaticResource CardPlayButton}" Opacity="0" Visibility="Collapsed"
                                             RenderTransformOrigin="0.5,0.5"
                                             Command="{Binding Source={x:Static vm:MainViewModel.Instance}, Path=PlayCommand}" CommandParameter="{Binding}"
@@ -333,6 +356,37 @@
                                 </BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True"/>
+                                <Condition Property="c:Fx.Plus" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <MultiTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="ColorGlow" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.35" EasingFunction="{StaticResource EaseOut}"/>
+                                        <DoubleAnimation Storyboard.TargetName="LiftHost" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="-10" Duration="0:0:0.35" EasingFunction="{StaticResource PopEase}"/>
+                                        <DoubleAnimation Storyboard.TargetName="PlusRing" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.25"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                                <BeginStoryboard x:Name="PlusRingSpin">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="PlusRing" Storyboard.TargetProperty="(Border.BorderBrush).(Brush.RelativeTransform).(RotateTransform.Angle)"
+                                                         From="0" To="360" Duration="0:0:2.6" RepeatBehavior="Forever" Timeline.DesiredFrameRate="30"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiTrigger.EnterActions>
+                            <MultiTrigger.ExitActions>
+                                <StopStoryboard BeginStoryboardName="PlusRingSpin"/>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="ColorGlow" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.35"/>
+                                        <DoubleAnimation Storyboard.TargetName="LiftHost" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.Y)" To="0" Duration="0:0:0.4" EasingFunction="{StaticResource EaseOut}"/>
+                                        <DoubleAnimation Storyboard.TargetName="PlusRing" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiTrigger.ExitActions>
+                        </MultiTrigger>
                         <!-- while games are being selected, a click selects: no play button in the middle of the card -->
                         <DataTrigger Binding="{Binding Source={x:Static vm:MainViewModel.Instance}, Path=HasSelection}" Value="True">
                             <Setter TargetName="PlayBtn" Property="Visibility" Value="Collapsed"/>
@@ -427,9 +481,13 @@
                 <ControlTemplate TargetType="Button">
                     <Border x:Name="Bd" Height="40" CornerRadius="10" Background="Transparent" Margin="0,1">
                         <Grid>
+                            <Border x:Name="Pill" CornerRadius="10" Background="{StaticResource NavPillBrush}" Opacity="0"/>
+                            <Border x:Name="BarGlow" Width="22" Height="34" HorizontalAlignment="Left" Margin="-10,0,0,0"
+                                    Background="{DynamicResource AccentGlow}" Opacity="0" IsHitTestVisible="False"/>
                             <Border x:Name="Bar" Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left"
                                     Background="{DynamicResource AccentGradient}" Opacity="0"/>
-                            <Grid Margin="14,0,10,0">
+                            <Grid x:Name="Content" Margin="14,0,10,0">
+                                <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="22"/>
                                     <ColumnDefinition Width="*"/>
@@ -467,6 +525,34 @@
                             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="c:Ui.IsActive" Value="True"/>
+                                <Condition Property="c:Fx.Plus" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Bd" Property="Background" Value="Transparent"/>
+                            <Setter TargetName="Bar" Property="Opacity" Value="0"/><!-- the sliding glider of the sidebar shows the active entry -->
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True"/>
+                                <Condition Property="c:Fx.Plus" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <MultiTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Content" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="4" Duration="0:0:0.22" EasingFunction="{StaticResource EaseOut}"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiTrigger.EnterActions>
+                            <MultiTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Content" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.3" EasingFunction="{StaticResource EaseOut}"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiTrigger.ExitActions>
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

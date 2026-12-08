@@ -37,6 +37,12 @@ public partial class AppSettings : ObservableObject
     /// <summary>Version of Arcadia at the last start: a newer one shows its patch notes once ("Quoi de neuf").</summary>
     [ObservableProperty] private string? _lastRunVersion;
 
+    /// <summary>
+    /// ARCADIA+: the immersive look of the default interface (living background, glass panels, tilting cards,
+    /// animated buttons…). Off = the light interface, for less powerful PCs.
+    /// </summary>
+    [ObservableProperty] private bool _arcadiaPlus;
+
     /// <summary>Tint the background with the colours of the selected game's cover.</summary>
     [ObservableProperty] private bool _dynamicColors = true;
 

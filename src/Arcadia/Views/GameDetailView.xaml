@@ -57,7 +57,7 @@
             <Grid>
                 <!-- Backdrop: hero artwork, or the cover decoded tiny & stretched (soft blur without BlurEffect) -->
                 <Grid Height="600" VerticalAlignment="Top" ClipToBounds="True">
-                    <Border c:ImageLoader.Source="{Binding HeroFullPath}" c:ImageLoader.DecodeWidth="1920" c:ImageLoader.AlignY="Top"/>
+                    <Border c:ImageLoader.Source="{Binding HeroFullPath}" c:ImageLoader.DecodeWidth="1920" c:ImageLoader.AlignY="Top" c:Fx.KenBurns="True"/>
                     <Border Opacity="0.55" RenderOptions.BitmapScalingMode="Linear"
                             c:ImageLoader.Source="{Binding CoverFullPath}" c:ImageLoader.DecodeWidth="28"
                             Visibility="{Binding HasHero, Converter={StaticResource InvBoolToVis}}"/>

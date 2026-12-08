@@ -61,6 +61,8 @@ public partial class MainWindow : Window
         _pad.CanHandle = () => IsActive && WindowState != WindowState.Minimized && !_vm.Library.Games.Any(g => g.IsRunning);
         _pad.Pressed += OnPadPressed;
         _pad.Start();
+
+        InitializePlus();
     }
 
     // ------------------------------------------------------------------------------------
@@ -133,13 +135,7 @@ public partial class MainWindow : Window
                 AnimateTrophyBanner(_vm.TrophyBanner);
                 break;
             case nameof(MainViewModel.Section):
-                AnimateIn(_vm.Section switch
-                {
-                    Section.Home => HomePage,
-                    Section.Settings => SettingsPage,
-                    Section.Stats => StatsPage,
-                    _ => LibraryPage,
-                }, 14);
+                AnimatePageIn(CurrentPage());
                 if (_vm.IsLibrarySection)
                 {
                     LibraryPage.ScrollToTop();

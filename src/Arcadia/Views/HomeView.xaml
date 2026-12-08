@@ -5,6 +5,49 @@
              xmlns:v="clr-namespace:Arcadia.Views"
              xmlns:vm="clr-namespace:Arcadia.ViewModels">
     <Grid>
+    <!-- ARCADIA+: the featured game fills the top of the page (moves with the mouse and the scroll) -->
+    <Grid x:Name="PlusStage" Style="{StaticResource PlusOnly}" IsHitTestVisible="False" ClipToBounds="True">
+        <Grid.OpacityMask>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#FF000000" Offset="0"/>
+                <GradientStop Color="#FF000000" Offset="0.42"/>
+                <GradientStop Color="#00000000" Offset="0.86"/>
+            </LinearGradientBrush>
+        </Grid.OpacityMask>
+        <Grid x:Name="StageMove" Margin="-48,-36,-48,-36">
+            <Grid.RenderTransform>
+                <TransformGroup>
+                    <TranslateTransform/>
+                    <TranslateTransform/>
+                </TransformGroup>
+            </Grid.RenderTransform>
+            <Grid c:Fx.KenBurns="True">
+                <Border x:Name="StageA" c:ImageLoader.Fade="False"/>
+                <Border x:Name="StageB" c:ImageLoader.Fade="False" Opacity="0"/>
+            </Grid>
+        </Grid>
+        <!-- readability: dark on the left and at the top, and the colours of the night behind -->
+        <Rectangle>
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#F0060810" Offset="0"/>
+                    <GradientStop Color="#A0060810" Offset="0.35"/>
+                    <GradientStop Color="#20060810" Offset="0.7"/>
+                    <GradientStop Color="#00060810" Offset="1"/>
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle>
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#B0060810" Offset="0"/>
+                    <GradientStop Color="#00060810" Offset="0.28"/>
+                    <GradientStop Color="#00060810" Offset="0.5"/>
+                    <GradientStop Color="#90060810" Offset="0.8"/>
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+    </Grid>
     <ScrollViewer x:Name="Scroller" c:SmoothScroll.IsEnabled="True" VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="44,48,44,48">
 
@@ -56,15 +99,29 @@
             <!-- Featured carousel -->
             <Grid x:Name="HeroHost" Visibility="{Binding FeaturedGame, Converter={StaticResource NullToVis}}"
                   MouseEnter="Hero_MouseEnter" MouseLeave="Hero_MouseLeave">
-                <Border Background="{DynamicResource PanelShadowBrush}" Margin="-50,-30,-50,-70" Opacity="0.75" IsHitTestVisible="False"/>
-                <c:ClipBorder CornerRadius="22" Height="440" Background="{StaticResource Surface}">
+                <Border Background="{DynamicResource PanelShadowBrush}" Margin="-50,-30,-50,-70" Opacity="0.75" IsHitTestVisible="False"
+                        Style="{StaticResource PlusHidden}"/>
+                <c:ClipBorder CornerRadius="22">
+                    <c:ClipBorder.Style>
+                        <Style TargetType="c:ClipBorder">
+                            <Setter Property="Height" Value="440"/>
+                            <Setter Property="Background" Value="{StaticResource Surface}"/>
+                            <Style.Triggers>
+                                <!-- ARCADIA+: no frame, the artwork is the page itself (PlusStage) -->
+                                <Trigger Property="c:Fx.Plus" Value="True">
+                                    <Setter Property="Height" Value="540"/>
+                                    <Setter Property="Background" Value="Transparent"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </c:ClipBorder.Style>
                     <Grid>
                         <!-- two layers cross-fade between featured games -->
-                        <Grid>
+                        <Grid x:Name="HeroLayers" c:Fx.KenBurns="True" Style="{StaticResource PlusHidden}">
                             <Border x:Name="LayerA" c:ImageLoader.Fade="False"/>
                             <Border x:Name="LayerB" c:ImageLoader.Fade="False" Opacity="0"/>
                         </Grid>
-                        <Rectangle>
+                        <Rectangle Style="{StaticResource PlusHidden}">
                             <Rectangle.Fill>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                                     <GradientStop Color="#F20A0C11" Offset="0"/>
@@ -74,7 +131,7 @@
                                 </LinearGradientBrush>
                             </Rectangle.Fill>
                         </Rectangle>
-                        <Rectangle>
+                        <Rectangle Style="{StaticResource PlusHidden}">
                             <Rectangle.Fill>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
                                     <GradientStop Color="#000A0C11" Offset="0.45"/>
@@ -97,13 +154,34 @@
                                 </Border>
                             </Grid>
 
-                            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="52,0,52,48" MaxWidth="640">
+                            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" MaxWidth="640">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Margin" Value="52,0,52,48"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="c:Fx.Plus" Value="True">
+                                                <Setter Property="Margin" Value="4,0,52,64"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
                                 <Border CornerRadius="7" Background="#33FFFFFF" Padding="10,4" HorizontalAlignment="Left" BorderBrush="#26FFFFFF" BorderThickness="1">
                                     <TextBlock Text="{Binding Source={x:Static vm:MainViewModel.Instance}, Path=FeaturedLabel}" FontSize="11" FontWeight="Bold" Foreground="White"/>
                                 </Border>
-                                <Image MaxHeight="124" MaxWidth="480" HorizontalAlignment="Left" Margin="0,18,0,0" Stretch="Uniform"
-                                       c:ImageLoader.Source="{Binding LogoFullPath}" c:ImageLoader.DecodeWidth="560"
-                                       Visibility="{Binding HasLogo, Converter={StaticResource BoolToVis}}"/>
+                                <Image MaxWidth="520" HorizontalAlignment="Left" Margin="0,18,0,0" Stretch="Uniform"
+                                       c:ImageLoader.Source="{Binding LogoFullPath}" c:ImageLoader.DecodeWidth="640"
+                                       Visibility="{Binding HasLogo, Converter={StaticResource BoolToVis}}">
+                                    <Image.Style>
+                                        <Style TargetType="Image">
+                                            <Setter Property="MaxHeight" Value="124"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="c:Fx.Plus" Value="True">
+                                                    <Setter Property="MaxHeight" Value="160"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Image.Style>
+                                </Image>
                                 <TextBlock Text="{Binding Name}" FontFamily="{StaticResource DisplayFont}" FontSize="48" FontWeight="Bold" Foreground="White"
                                            TextWrapping="Wrap" Margin="0,14,0,0" LineHeight="54"
                                            Visibility="{Binding HasLogo, Converter={StaticResource InvBoolToVis}}"/>
@@ -128,7 +206,71 @@
                         </Grid>
 
                         <!-- Carousel controls -->
-                        <StackPanel x:Name="Dots" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,40,30">
+                        <!-- ARCADIA+: a strip of posters instead of the dots -->
+                        <ItemsControl ItemsSource="{Binding FeaturedGames}" Focusable="False" Style="{StaticResource PlusOnly}"
+                                      HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,12,58">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Cursor="Hand" FocusVisualStyle="{x:Null}" Margin="11,0" VerticalAlignment="Bottom"
+                                            Command="{Binding Source={x:Static vm:MainViewModel.Instance}, Path=ShowFeaturedCommand}" CommandParameter="{Binding}"
+                                            ToolTip="{Binding Name}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Grid x:Name="Poster" Width="62" Height="93" Opacity="0.55" RenderTransformOrigin="0.5,1">
+                                                    <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
+                                                    <Border x:Name="Glow" Background="{Binding AccentColor, Converter={StaticResource HexToGlow}}" Margin="-30" Opacity="0"/>
+                                                    <Border CornerRadius="9" Background="{Binding Name, Converter={StaticResource NameToBrush}}">
+                                                        <Border CornerRadius="9" c:ImageLoader.Source="{Binding CoverFullPath}" c:ImageLoader.DecodeWidth="100"/>
+                                                    </Border>
+                                                    <Border CornerRadius="9" BorderThickness="1" BorderBrush="#40FFFFFF"/>
+                                                    <Border x:Name="Ring" CornerRadius="10" Margin="-2" BorderThickness="2" BorderBrush="{DynamicResource AccentGradient}" Opacity="0"/>
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <DataTrigger Value="True">
+                                                        <DataTrigger.Binding>
+                                                            <MultiBinding Converter="{StaticResource SameMulti}">
+                                                                <Binding/>
+                                                                <Binding Source="{x:Static vm:MainViewModel.Instance}" Path="FeaturedGame"/>
+                                                            </MultiBinding>
+                                                        </DataTrigger.Binding>
+                                                        <DataTrigger.EnterActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="Poster" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3"/>
+                                                                    <DoubleAnimation Storyboard.TargetName="Poster" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.22" Duration="0:0:0.45" EasingFunction="{StaticResource PopEase}"/>
+                                                                    <DoubleAnimation Storyboard.TargetName="Poster" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.22" Duration="0:0:0.45" EasingFunction="{StaticResource PopEase}"/>
+                                                                    <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.3"/>
+                                                                    <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.4"/>
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </DataTrigger.EnterActions>
+                                                        <DataTrigger.ExitActions>
+                                                            <BeginStoryboard>
+                                                                <Storyboard>
+                                                                    <DoubleAnimation Storyboard.TargetName="Poster" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.3"/>
+                                                                    <DoubleAnimation Storyboard.TargetName="Poster" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.35" EasingFunction="{StaticResource EaseOut}"/>
+                                                                    <DoubleAnimation Storyboard.TargetName="Poster" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.35" EasingFunction="{StaticResource EaseOut}"/>
+                                                                    <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/>
+                                                                    <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3"/>
+                                                                </Storyboard>
+                                                            </BeginStoryboard>
+                                                        </DataTrigger.ExitActions>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Poster" Property="Opacity" Value="1"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel x:Name="Dots" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,40,30"
+                                    Style="{StaticResource PlusHidden}">
                             <ItemsControl ItemsSource="{Binding FeaturedGames}" Focusable="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>

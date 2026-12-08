@@ -122,6 +122,40 @@
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
 
+    <!-- ======================= ARCADIA+ shared pieces ======================= -->
+    <!-- light gliding across a button (one instance per button) -->
+    <LinearGradientBrush x:Key="SheenBrush" x:Shared="False" StartPoint="0,0" EndPoint="1,1">
+        <LinearGradientBrush.RelativeTransform>
+            <TranslateTransform X="-1.4"/>
+        </LinearGradientBrush.RelativeTransform>
+        <GradientStop Color="#00FFFFFF" Offset="0.36"/>
+        <GradientStop Color="#45FFFFFF" Offset="0.5"/>
+        <GradientStop Color="#00FFFFFF" Offset="0.64"/>
+    </LinearGradientBrush>
+    <Storyboard x:Key="SheenStoryboard" RepeatBehavior="Forever">
+        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Sheen" Duration="0:0:6"
+                                       Storyboard.TargetProperty="(Border.Background).(Brush.RelativeTransform).(TranslateTransform.X)">
+            <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="-1.4"/>
+            <DiscreteDoubleKeyFrame KeyTime="0:0:3.6" Value="-1.4"/>
+            <EasingDoubleKeyFrame KeyTime="0:0:4.8" Value="1.4">
+                <EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction>
+            </EasingDoubleKeyFrame>
+            <DiscreteDoubleKeyFrame KeyTime="0:0:6" Value="1.4"/>
+        </DoubleAnimationUsingKeyFrames>
+    </Storyboard>
+    <!-- active entry of the sidebar: light coming from the left -->
+    <LinearGradientBrush x:Key="NavPillBrush" StartPoint="0,0.5" EndPoint="1,0.5">
+        <GradientStop Color="#405C7CFF" Offset="0"/>
+        <GradientStop Color="#1A5C7CFF" Offset="0.55"/>
+        <GradientStop Color="#055C7CFF" Offset="1"/>
+    </LinearGradientBrush>
+    <!-- glow that breathes slowly (play buttons) -->
+    <Storyboard x:Key="PulseStoryboard" RepeatBehavior="Forever" AutoReverse="True">
+        <DoubleAnimation Storyboard.TargetName="Pulse" Storyboard.TargetProperty="Opacity" From="0.15" To="0.75" Duration="0:0:1.8">
+            <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
+        </DoubleAnimation>
+    </Storyboard>
+
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="Padding" Value="18,0"/>
@@ -131,6 +165,8 @@
                     <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
                         <Border x:Name="Glow" Background="{DynamicResource AccentGlow}" Opacity="0" Margin="-16,-10,-16,-16"/>
                         <Border CornerRadius="10" Background="{DynamicResource AccentGradient}"/>
+                        <!-- ARCADIA+: a light glides across the button now and then -->
+                        <Border x:Name="Sheen" CornerRadius="10" Opacity="0" IsHitTestVisible="False" Background="{StaticResource SheenBrush}"/>
                         <Border x:Name="Shine" CornerRadius="10" Background="White" Opacity="0"/>
                         <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}"
                                     HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -142,6 +178,15 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="c:Ui.Glyph" Value="{x:Null}">
                             <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="c:Fx.Plus" Value="True">
+                            <Setter TargetName="Sheen" Property="Opacity" Value="1"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="SheenRun" Storyboard="{StaticResource SheenStoryboard}"/>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <StopStoryboard BeginStoryboardName="SheenRun"/>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Shine" Property="Opacity" Value="0.08"/>
@@ -287,8 +332,10 @@
                 <ControlTemplate TargetType="Button">
                     <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
                         <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
+                        <Border x:Name="Pulse" Background="{DynamicResource AccentGlow}" Opacity="0" Margin="-40,-22,-40,-38" IsHitTestVisible="False"/>
                         <Border x:Name="Glow" Background="{DynamicResource AccentGlow}" Opacity="0.55" Margin="-26,-10,-26,-26"/>
                         <Border CornerRadius="14" Background="{DynamicResource AccentGradient}"/>
+                        <Border x:Name="Sheen" CornerRadius="14" Opacity="0" IsHitTestVisible="False" Background="{StaticResource SheenBrush}"/>
                         <Border CornerRadius="14" BorderThickness="1" BorderBrush="#33FFFFFF"/>
                         <Border x:Name="Shine" CornerRadius="14" Background="White" Opacity="0"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
@@ -323,6 +370,17 @@
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Root" Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                        <Trigger Property="c:Fx.Plus" Value="True">
+                            <Setter TargetName="Sheen" Property="Opacity" Value="1"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="PlaySheenRun" Storyboard="{StaticResource SheenStoryboard}"/>
+                                <BeginStoryboard x:Name="PlayPulseRun" Storyboard="{StaticResource PulseStoryboard}"/>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <StopStoryboard BeginStoryboardName="PlaySheenRun"/>
+                                <StopStoryboard BeginStoryboardName="PlayPulseRun"/>
+                            </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -418,9 +476,14 @@
                 <ControlTemplate TargetType="RadioButton">
                     <Border x:Name="Bd" Height="42" CornerRadius="10" Background="Transparent" Margin="0,1">
                         <Grid>
+                            <!-- ARCADIA+: tinted pill and glowing bar -->
+                            <Border x:Name="Pill" CornerRadius="10" Background="{StaticResource NavPillBrush}" Opacity="0"/>
+                            <Border x:Name="BarGlow" Width="22" Height="34" HorizontalAlignment="Left" Margin="-10,0,0,0"
+                                    Background="{DynamicResource AccentGlow}" Opacity="0" IsHitTestVisible="False"/>
                             <Border x:Name="Bar" Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left"
                                     Background="{DynamicResource AccentGradient}" Opacity="0"/>
-                            <Grid Margin="14,0,10,0">
+                            <Grid x:Name="Content" Margin="14,0,10,0">
+                                <Grid.RenderTransform><TranslateTransform/></Grid.RenderTransform>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="22"/>
                                     <ColumnDefinition Width="*"/>
@@ -451,6 +514,35 @@
                             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsChecked" Value="True"/>
+                                <Condition Property="c:Fx.Plus" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <Setter TargetName="Bd" Property="Background" Value="Transparent"/>
+                            <Setter TargetName="Bar" Property="Opacity" Value="0"/><!-- the sliding glider of the sidebar shows the active entry -->
+                            <Setter TargetName="Ico" Property="Foreground" Value="{DynamicResource Accent2}"/>
+                        </MultiTrigger>
+                        <MultiTrigger>
+                            <MultiTrigger.Conditions>
+                                <Condition Property="IsMouseOver" Value="True"/>
+                                <Condition Property="c:Fx.Plus" Value="True"/>
+                            </MultiTrigger.Conditions>
+                            <MultiTrigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Content" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="4" Duration="0:0:0.22" EasingFunction="{StaticResource EaseOut}"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiTrigger.EnterActions>
+                            <MultiTrigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Content" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.3" EasingFunction="{StaticResource EaseOut}"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </MultiTrigger.ExitActions>
+                        </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -877,6 +969,110 @@
                 </BeginStoryboard>
             </EventTrigger>
         </Style.Triggers>
+    </Style>
+
+    <!-- ======================= ARCADIA+ switch ======================= -->
+    <!-- c:Ui.IsActive = ARCADIA+ is on -->
+    <Style x:Key="PlusSwitch" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+        <Setter Property="Height" Value="52"/>
+        <Setter Property="Padding" Value="14,0,12,0"/>
+        <Setter Property="ToolTip" Value="ARCADIA+ : interface immersive (fond animé, panneaux en verre, cartes qui s'inclinent…). À désactiver sur un PC peu puissant."/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
+                        <Border x:Name="Glow" Background="{DynamicResource AccentGlow}" Margin="-20,-16,-20,-20" Opacity="0" IsHitTestVisible="False"/>
+                        <Border x:Name="Bd" CornerRadius="14" Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1"/>
+                        <Border x:Name="OnFill" CornerRadius="14" Opacity="0">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#552A2F7A" Offset="0"/>
+                                    <GradientStop Color="#33163A7A" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <!-- turning light around the border while on -->
+                        <Border x:Name="Ring" CornerRadius="14" BorderThickness="1.5" Opacity="0" IsHitTestVisible="False">
+                            <Border.BorderBrush>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <LinearGradientBrush.RelativeTransform>
+                                        <RotateTransform CenterX="0.5" CenterY="0.5"/>
+                                    </LinearGradientBrush.RelativeTransform>
+                                    <GradientStop Color="#FF8B6CFF" Offset="0"/>
+                                    <GradientStop Color="#FF3FA8FF" Offset="0.45"/>
+                                    <GradientStop Color="#FFF2F6FF" Offset="0.62"/>
+                                    <GradientStop Color="#FF8B6CFF" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.BorderBrush>
+                        </Border>
+                        <Grid Margin="{TemplateBinding Padding}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock FontFamily="{StaticResource DisplayFont}" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextPrimary}">
+                                    <Run Text="ARCADIA"/><Run Text="+" FontSize="17" Foreground="{DynamicResource Accent2}"/>
+                                </TextBlock>
+                                <TextBlock x:Name="Sub" Text="Mode léger" FontSize="11" FontWeight="Normal" Foreground="{StaticResource TextMuted}" Margin="0,0,0,0"/>
+                            </StackPanel>
+                            <Grid Grid.Column="1" Width="40" Height="22" VerticalAlignment="Center">
+                                <Border CornerRadius="11" Background="{StaticResource Surface3}" BorderBrush="{StaticResource StrokeStrong}" BorderThickness="1"/>
+                                <Border x:Name="TrackOn" CornerRadius="11" Background="{DynamicResource AccentGradient}" Opacity="0"/>
+                                <Ellipse x:Name="Knob" Width="16" Height="16" Fill="White" HorizontalAlignment="Left" Margin="3,0,0,0">
+                                    <Ellipse.RenderTransform><TranslateTransform/></Ellipse.RenderTransform>
+                                </Ellipse>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface2}"/>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource StrokeStrong}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Root" Property="RenderTransform">
+                                <Setter.Value><ScaleTransform ScaleX="0.97" ScaleY="0.97"/></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="c:Ui.IsActive" Value="True">
+                            <Setter TargetName="Sub" Property="Text" Value="Interface immersive"/>
+                            <Setter TargetName="Sub" Property="Foreground" Value="{DynamicResource Accent2}"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard x:Name="PlusOn">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="18" Duration="0:0:0.28" EasingFunction="{StaticResource EaseOut}"/>
+                                        <DoubleAnimation Storyboard.TargetName="TrackOn" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.25"/>
+                                        <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.4"/>
+                                        <DoubleAnimation Storyboard.TargetName="OnFill" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.4"/>
+                                        <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0:0:0.5"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                                <BeginStoryboard x:Name="PlusSpin">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="(Border.BorderBrush).(Brush.RelativeTransform).(RotateTransform.Angle)"
+                                                         From="0" To="360" Duration="0:0:5" RepeatBehavior="Forever"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <StopStoryboard BeginStoryboardName="PlusSpin"/>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.28" EasingFunction="{StaticResource EaseOut}"/>
+                                        <DoubleAnimation Storyboard.TargetName="TrackOn" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/>
+                                        <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3"/>
+                                        <DoubleAnimation Storyboard.TargetName="OnFill" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3"/>
+                                        <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.3"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
 </ResourceDictionary>
