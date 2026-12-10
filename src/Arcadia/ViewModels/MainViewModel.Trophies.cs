@@ -113,6 +113,7 @@ public partial class MainViewModel
         {
             var firstTime = !Trophies.Initialized;
             var fresh = Trophies.Check(TrophyGames, Library.Collections.Count);
+            UpdateRank();
             if (fresh.Count == 0) return;
             if (firstTime)
             {

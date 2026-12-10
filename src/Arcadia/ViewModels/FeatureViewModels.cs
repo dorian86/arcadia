@@ -392,6 +392,7 @@ public sealed class BarItem
     public double Ratio { get; init; }
     public Game? Game { get; init; }
     public string? Tooltip { get; init; }
+    public string? Glyph { get; init; }
 }
 
 public sealed class StatsViewModel

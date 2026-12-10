@@ -48,6 +48,46 @@
                 </Grid>
             </Border>
 
+            <!-- Player DNA and Arcadia rank -->
+            <UniformGrid Columns="2" Margin="0,0,-16,18">
+                <Border CornerRadius="18" Margin="0,0,16,0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" ClipToBounds="True">
+                    <Grid>
+                        <Ellipse Fill="{DynamicResource AccentGlow}" Width="260" Height="260" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-120,-60,0" Opacity="0.7"/>
+                        <Grid Margin="24,18">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Ton ADN de joueur" Style="{StaticResource SectionTitle}" FontSize="18"/>
+                                <TextBlock Text="Genres, horaires, jours de jeu : ta carte de profil, à partager en image." FontSize="12.5"
+                                           Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,12,0"/>
+                            </StackPanel>
+                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" c:Ui.Glyph="&#xE77B;" Content="Voir ma carte" Height="40" Padding="16,0"
+                                    Command="{Binding Source={x:Static vm:MainViewModel.Instance}, Path=OpenPlayerDnaCommand}"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+                <Border CornerRadius="18" Margin="0,0,16,0" Background="{StaticResource Surface}" BorderBrush="{StaticResource Stroke}" BorderThickness="1" ClipToBounds="True"
+                        DataContext="{Binding Source={x:Static vm:MainViewModel.Instance}}">
+                    <Grid Margin="24,18">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <c:RankEmblem Tier="{Binding Rank.Tier}" Width="60" Height="60" Margin="-6,-8,14,-8"/>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding RankChipText}" Style="{StaticResource SectionTitle}" FontSize="18"/>
+                            <TextBlock Text="Ton rang monte quand tu joues et que tu utilises Arcadia." FontSize="12.5"
+                                       Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,4,12,0"/>
+                        </StackPanel>
+                        <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" c:Ui.Glyph="&#xE735;" Content="Mon rang" Height="40" Padding="16,0"
+                                Command="{Binding OpenRankCommand}"/>
+                    </Grid>
+                </Border>
+            </UniformGrid>
+
             <!-- KPIs -->
             <UniformGrid Columns="4" Margin="0,0,-16,0">
                 <Border Style="{StaticResource Card}" Margin="0,0,16,0">

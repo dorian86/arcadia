@@ -1,0 +1,177 @@
+<UserControl x:Class="Arcadia.Views.PlayerDnaDialog"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Arcadia.Controls">
+    <UserControl.Resources>
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#99FFFFFF"/>
+        </Style>
+        <Style x:Key="Value" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource DisplayFont}"/>
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="Tile" TargetType="Border">
+            <Setter Property="Background" Value="#14FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#1FFFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="16,12"/>
+            <Setter Property="Margin" Value="0,0,10,10"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Border Style="{StaticResource DialogCard}" Padding="22">
+        <StackPanel>
+            <!-- The card itself: exported as an image as it is drawn here -->
+            <Border x:Name="Card" Width="960" Height="560" CornerRadius="20" ClipToBounds="True" Background="#FF0D0E1A">
+                <Grid>
+                    <Ellipse Fill="{DynamicResource AccentGlow}" Width="760" Height="760" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-300,-380,0,0" Opacity="0.9"/>
+                    <Ellipse Fill="{DynamicResource AccentGlow}" Width="620" Height="620" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-260,-320" Opacity="0.6"/>
+                    <Border BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="20"/>
+
+                    <Grid Margin="34,28,34,26">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- header: archetype and rank -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="MON ADN DE JOUEUR" Style="{StaticResource Label}" FontSize="12"/>
+                                <TextBlock Text="{Binding Archetype}" FontFamily="{StaticResource DisplayFont}" FontSize="40" FontWeight="Bold"
+                                           Foreground="{DynamicResource AccentGradient}" Margin="0,2,0,0"/>
+                                <TextBlock Text="{Binding ArchetypeText}" FontSize="14" Foreground="#D9FFFFFF"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                                    <TextBlock Text="{Binding PlayerName}" FontSize="15" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Right"/>
+                                    <TextBlock Text="{Binding RankTitle}" FontSize="12.5" Foreground="#CCFFFFFF" HorizontalAlignment="Right"
+                                               Visibility="{Binding HasRank, Converter={StaticResource BoolToVis}}"/>
+                                    <TextBlock Text="{Binding DateText}" FontSize="11" Foreground="#80FFFFFF" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <c:RankEmblem Tier="{Binding Rank.Tier}" Width="76" Height="76" Margin="0,-6,0,0"
+                                              Visibility="{Binding HasRank, Converter={StaticResource BoolToVis}}"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- radar, clock, figures -->
+                        <Grid Grid.Row="1" Margin="0,18,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="310"/>
+                                <ColumnDefinition Width="260"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="GENRES PRÉFÉRÉS" Style="{StaticResource Label}"/>
+                                <Grid Height="236">
+                                    <c:GenreRadar Items="{Binding Dna.Genres}" Visibility="{Binding HasGenres, Converter={StaticResource BoolToVis}}"/>
+                                    <TextBlock Text="Pas encore assez de genres connus : ils apparaissent quand Arcadia identifie tes jeux."
+                                               TextWrapping="Wrap" FontSize="12.5" Foreground="#99FFFFFF" VerticalAlignment="Center" Margin="10,0,30,0"
+                                               Visibility="{Binding HasFewGenres, Converter={StaticResource BoolToVis}}"/>
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="QUAND JE JOUE" Style="{StaticResource Label}"/>
+                                <Grid Height="190" Margin="0,4,0,0">
+                                    <c:HourClock Hours="{Binding Dna.Hours}"/>
+                                </Grid>
+                                <TextBlock Text="{Binding Chronotype}" FontSize="16" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                <TextBlock Text="{Binding ChronotypeText}" FontSize="11.5" Foreground="#B3FFFFFF" TextWrapping="Wrap" TextAlignment="Center" Margin="10,2,10,0"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Margin="16,0,0,0">
+                                <UniformGrid Columns="2" Margin="0,0,-10,0">
+                                    <Border Style="{StaticResource Tile}">
+                                        <StackPanel>
+                                            <TextBlock Text="TEMPS DE JEU" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="{Binding TotalTime}" Style="{StaticResource Value}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource Tile}">
+                                        <StackPanel>
+                                            <TextBlock Text="JEUX JOUÉS" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="{Binding GamesPlayed}" Style="{StaticResource Value}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource Tile}">
+                                        <StackPanel>
+                                            <TextBlock Text="JOURS DE JEU" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="{Binding DaysPlayed}" Style="{StaticResource Value}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource Tile}">
+                                        <StackPanel>
+                                            <TextBlock Text="MEILLEURE SÉRIE" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="{Binding BestStreak}" Style="{StaticResource Value}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+                                <!-- favourite game -->
+                                <Border Style="{StaticResource Tile}" Margin="0" Padding="10" Visibility="{Binding HeartGame, Converter={StaticResource NullToVis}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Width="52" Height="78" CornerRadius="8" Background="#22FFFFFF"
+                                                c:ImageLoader.Source="{Binding HeartGame.CoverFullPath}" c:ImageLoader.DecodeWidth="104"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0,0,0">
+                                            <TextBlock Text="MON JEU DE CŒUR" Style="{StaticResource Label}"/>
+                                            <TextBlock Text="{Binding HeartGame.Name}" FontSize="16" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                            <TextBlock Text="{Binding HeartText}" FontSize="12.5" Foreground="#B3FFFFFF"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- calendar -->
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="MES JOURS DE JEU · 6 DERNIERS MOIS" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                                <c:DayHeatmap Days="{Binding Dna.Days}" Width="560" Height="122" HorizontalAlignment="Left"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right">
+                                <TextBlock Text="MON JOUR DE JEU" Style="{StaticResource Label}" HorizontalAlignment="Right"/>
+                                <TextBlock Text="{Binding FavoriteDay}" Style="{StaticResource Value}" HorizontalAlignment="Right"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0" Opacity="0.75">
+                                    <Image Source="pack://application:,,,/Arcadia;component/Assets/Logo.png" Width="20" Height="20" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <TextBlock Text="ARCADIA" FontSize="12" FontWeight="Bold" Foreground="White" Margin="7,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- actions (not part of the image) -->
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="D'après ta bibliothèque et les parties mesurées par Arcadia." FontSize="12" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Style="{StaticResource GhostButton}" Content="Fermer" Height="40" Padding="18,0" Margin="0,0,10,0" Command="{Binding CloseCommand}"/>
+                    <Button Style="{StaticResource SecondaryButton}" c:Ui.Glyph="&#xE8C8;" Content="Copier l'image" Height="40" Padding="18,0" Margin="0,0,10,0" Click="Copy_Click"/>
+                    <Button Style="{StaticResource PrimaryButton}" c:Ui.Glyph="&#xE74E;" Content="Enregistrer l'image…" Height="40" Padding="18,0" Click="Save_Click"/>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>

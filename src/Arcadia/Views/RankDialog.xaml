@@ -1,0 +1,128 @@
+<UserControl x:Class="Arcadia.Views.RankDialog"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:Arcadia.Controls">
+    <Border Style="{StaticResource DialogCard}" Width="860" Padding="0" ClipToBounds="True">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header: the badge, the rank and the progress to the next level -->
+            <Grid ClipToBounds="True">
+                <Border Background="#FF0D0E1A" CornerRadius="16,16,0,0"/>
+                <Ellipse x:Name="HeaderGlow" Width="620" Height="620" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-200,-300,0,-300" Opacity="0.55">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="{Binding Glow}" Offset="0"/>
+                            <GradientStop Color="#00000000" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Grid Margin="36,30,24,30">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <!-- badge -->
+                    <Grid x:Name="Badge" Width="150" Height="150" RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
+                        <Ellipse x:Name="BadgeRing" Width="140" Height="140" StrokeThickness="2.5" Stroke="{Binding Fill}" Opacity="0" RenderTransformOrigin="0.5,0.5"/>
+                        <c:RankEmblem x:Name="Emblem" Tier="{Binding Rank.Tier}">
+                            <c:RankEmblem.Effect><DropShadowEffect Color="{Binding Glow}" BlurRadius="34" ShadowDepth="0" Opacity="0.55"/></c:RankEmblem.Effect>
+                        </c:RankEmblem>
+                    </Grid>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="30,0,20,0">
+                        <TextBlock Text="RANG ARCADIA" FontSize="12" FontWeight="Bold" Foreground="#99FFFFFF"/>
+                        <TextBlock Text="{Binding PromotionText}" FontSize="14" FontWeight="SemiBold" Foreground="{Binding Fill}" Margin="0,4,0,0"
+                                   Visibility="{Binding IsPromotion, Converter={StaticResource BoolToVis}}"/>
+                        <TextBlock Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontSize="44" FontWeight="Bold" Foreground="{Binding Fill}" Margin="0,0,0,0"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,2,0,12">
+                            <TextBlock Text="{Binding LevelText}" FontSize="15" FontWeight="SemiBold" Foreground="White"/>
+                            <TextBlock Text="  ·  " FontSize="15" Foreground="#80FFFFFF"/>
+                            <TextBlock Text="{Binding XpText}" FontSize="15" Foreground="#CCFFFFFF"/>
+                        </StackPanel>
+                        <Grid Height="10">
+                            <Border CornerRadius="5" Background="#26FFFFFF"/>
+                            <Border x:Name="ProgressBar" CornerRadius="5" Background="{Binding Fill}" HorizontalAlignment="Left" Width="0"/>
+                        </Grid>
+                        <TextBlock Text="{Binding NextLevelText}" FontSize="12" Foreground="#B3FFFFFF" Margin="0,8,0,0"/>
+                        <TextBlock Text="{Binding NextTierText}" FontSize="12" Foreground="#80FFFFFF" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <Button Grid.Column="2" Style="{StaticResource IconButton}" c:Ui.Glyph="&#xE8BB;" FontSize="11" Foreground="White" VerticalAlignment="Top"
+                            Command="{Binding CloseCommand}" ToolTip="Fermer (Échap)"/>
+                </Grid>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" MaxHeight="440" VerticalScrollBarVisibility="Auto" c:SmoothScroll.IsEnabled="True">
+                <StackPanel Margin="36,24,36,28">
+                    <!-- ladder -->
+                    <TextBlock Text="Les rangs" Style="{StaticResource SectionTitle}" FontSize="17" Margin="0,0,0,14"/>
+                    <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Opacity="{Binding Opacity}" HorizontalAlignment="Center">
+                                    <Grid Width="64" Height="64" HorizontalAlignment="Center">
+                                        <Ellipse x:Name="Current" Margin="-4" Visibility="Collapsed">
+                                            <Ellipse.Fill>
+                                                <RadialGradientBrush>
+                                                    <GradientStop Color="#40FFFFFF" Offset="0"/>
+                                                    <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                                </RadialGradientBrush>
+                                            </Ellipse.Fill>
+                                        </Ellipse>
+                                        <c:RankEmblem Tier="{Binding Tier}"/>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                    <TextBlock Text="{Binding LevelText}" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                        <Setter TargetName="Current" Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- XP sources -->
+                    <TextBlock Text="D'où vient ton expérience" Style="{StaticResource SectionTitle}" FontSize="17" Margin="0,28,0,14"/>
+                    <ItemsControl ItemsSource="{Binding Sources}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,12" ToolTip="{Binding Tooltip}" Background="Transparent">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="34"/>
+                                        <ColumnDefinition Width="250"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Glyph}" Style="{StaticResource Glyph}" FontSize="15" Foreground="{DynamicResource Accent}" HorizontalAlignment="Left"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Label}" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                        <TextBlock Text="{Binding Tooltip}" FontSize="11.5" Foreground="{StaticResource TextMuted}"/>
+                                    </StackPanel>
+                                    <Grid Grid.Column="2" Height="8" VerticalAlignment="Center" Margin="12,0,16,0">
+                                        <Border CornerRadius="4" Background="{StaticResource Surface2}"/>
+                                        <Border CornerRadius="4" Background="{DynamicResource AccentGradient}">
+                                            <Border.RenderTransform><ScaleTransform ScaleX="{Binding Ratio}"/></Border.RenderTransform>
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Grid.Column="3" Text="{Binding Value}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="Tu gagnes de l'expérience en jouant, en lançant tes jeux depuis Arcadia, en l'ouvrant chaque jour, en terminant des jeux et en obtenant des trophées et des succès."/>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</UserControl>

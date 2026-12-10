@@ -505,6 +505,7 @@ public partial class MainViewModel : ObservableObject
         if (FeaturedGame == null || !featured.Contains(FeaturedGame)) FeaturedGame = featured.FirstOrDefault();
 
         if (Section == Section.Stats) Stats = BuildStats(everything);
+        RefreshInsights(all);
 
         OnPropertyChanged(nameof(HasGames));
         if (IsShellTheme) Shell?.Rebuild();
@@ -877,6 +878,18 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        if (_ceremonyGame != null) return; // a launch ceremony is playing
+        if (WantsCeremony)
+        {
+            _ceremonyGame = game;
+            LaunchCeremonyRequested!(game, () => { _ceremonyGame = null; LaunchNow(game); });
+            return;
+        }
+        LaunchNow(game);
+    }
+
+    private void LaunchNow(Game game)
+    {
         var result = Launcher.Launch(game);
         switch (result.Outcome)
         {

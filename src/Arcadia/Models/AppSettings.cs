@@ -43,6 +43,17 @@ public partial class AppSettings : ObservableObject
     /// </summary>
     [ObservableProperty] private bool _arcadiaPlus;
 
+    /// <summary>ARCADIA+: the cover turns over and the game's logo fills the screen before the game starts.</summary>
+    [ObservableProperty] private bool _launchCeremony = true;
+
+    // ---- Arcadia rank ----
+    /// <summary>Number of different days Arcadia was opened (XP of the rank).</summary>
+    [ObservableProperty] private int _daysOfUse;
+    /// <summary>Last day counted in <see cref="DaysOfUse"/>.</summary>
+    [ObservableProperty] private DateTime? _lastDayOfUse;
+    /// <summary>Level last shown to the player (a higher one is celebrated). 0 = never computed.</summary>
+    [ObservableProperty] private int _rankLevelSeen;
+
     /// <summary>Tint the background with the colours of the selected game's cover.</summary>
     [ObservableProperty] private bool _dynamicColors = true;
 

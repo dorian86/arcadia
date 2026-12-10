@@ -109,7 +109,32 @@
                     </Grid>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="ARCADIA" FontFamily="{StaticResource DisplayFont}" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
-                        <TextBlock Text="Game Launcher" FontSize="11" Foreground="{StaticResource TextMuted}" Margin="0,-1,0,0"/>
+                        <Button Cursor="Hand" FocusVisualStyle="{x:Null}" Command="{Binding OpenRankCommand}" ToolTip="{Binding RankTooltip}" Margin="0,1,0,0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Grid Background="Transparent">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <c:RankEmblem Tier="{Binding Rank.Tier}" Width="22" Height="22" Margin="-2,0,5,0" VerticalAlignment="Center"
+                                                      Visibility="{Binding Rank, Converter={StaticResource NullToVis}}"/>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Name="Label" Text="{Binding RankChipText}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}"/>
+                                        <Grid Width="80" Height="3" HorizontalAlignment="Left" Margin="0,4,0,0" Visibility="{Binding Rank, Converter={StaticResource NullToVis}}">
+                                            <Border CornerRadius="1.5" Background="{StaticResource Surface3}"/>
+                                            <Border CornerRadius="1.5" Background="{Binding RankFill}" HorizontalAlignment="Left" Width="{Binding RankProgressWidth}"/>
+                                        </Grid>
+                                        </StackPanel>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Label" Property="Foreground" Value="{StaticResource TextPrimary}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
                     </StackPanel>
                 </StackPanel>
 

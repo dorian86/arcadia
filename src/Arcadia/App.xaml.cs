@@ -40,6 +40,7 @@ public partial class App : Application
         public string? Dialog;
         public bool WaitMetadata;
         public string? Play;
+        public string? Ceremony;
         public bool Perf;
         public bool Hover;
         public string? Theme;
@@ -80,6 +81,7 @@ public partial class App : Application
                     case "--dialog": o.Dialog = Next(); break;
                     case "--wait-metadata": o.WaitMetadata = true; break;
                     case "--play": o.Play = Next(); break;
+                    case "--ceremony": o.Ceremony = Next(); break; // plays the ARCADIA+ launch ceremony of a game, without starting it
                     case "--perf": o.Perf = true; break;
                     case "--hover": o.Hover = true; break;
                     case "--theme": o.Theme = Next(); break;
@@ -364,11 +366,17 @@ public partial class App : Application
                 case "roulette": vm.OpenRouletteCommand.Execute(null); break;
                 case "themes": vm.OpenThemesCommand.Execute(null); break;
                 case "recap": vm.OpenRecapCommand.Execute(null); break;
+                case "rank": vm.OpenRankCommand.Execute(null); break;
+                case "rankup": vm.Dialogs.Add(new RankViewModel(vm, Services.ArcadiaRank.TierOf(Math.Max(1, (vm.Rank?.Tier.FromLevel ?? 2) - 1)))); break;
+                case "dna": vm.OpenPlayerDnaCommand.Execute(null); break;
+                case "rankmax": vm.Dialogs.Add(new RankViewModel(vm, Services.ArcadiaRank.Tiers[6], Services.ArcadiaRank.Compute(vm.Library.Games.ToList(), Array.Empty<Services.TrophyTier>(), 6000))); break;
                 case "duplicates": vm.ShowDuplicatesCommand.Execute(null); break;
             }
         }
 
         if (o.TogglePlus) vm.ToggleArcadiaPlusCommand.Execute(null);
+        if (o.Ceremony != null && vm.Library.Games.FirstOrDefault(g => g.Name.Contains(o.Ceremony, StringComparison.OrdinalIgnoreCase)) is { } shown)
+            window.DevCeremony(shown);
         await Task.Delay(o.SnapshotDelay);
         if (o.Mouse != null) await DevMouse.RunAsync(window, o.Mouse);
         if (o.Keys != null)

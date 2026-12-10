@@ -63,6 +63,7 @@ public partial class MainWindow : Window
         _pad.Start();
 
         InitializePlus();
+        InitializeCeremony();
     }
 
     // ------------------------------------------------------------------------------------

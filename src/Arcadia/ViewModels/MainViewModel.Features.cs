@@ -23,6 +23,8 @@ public partial class MainViewModel
         _ = RefreshEmulatorsAsync();
         _ = BuildAllTilesAsync();
         _ = LookUpMissingAchievementsAsync();
+        CountDayOfUse();
+        Rank = ArcadiaRank.Compute(Library.Games.ToList(), UnlockedTrophyTiers(), Settings.DaysOfUse);
         _ = StartTrophiesAsync();
         _ = CheckForUpdatesOnStartupAsync();
         _ = StartLibraryChecksAsync();

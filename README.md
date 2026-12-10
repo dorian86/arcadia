@@ -39,6 +39,11 @@ Vos jeux sont éparpillés entre Steam, Epic, GOG, Ubisoft, le Xbox Game Pass, d
 - 🕹️ **Émulateurs** : vos ROM deviennent des jeux comme les autres, avec leur jaquette.
 - 🎨 **Thèmes d'interface** dans l'esprit des menus de consoles : Wii, Wii U, Switch, PS3, PS4 et PS5.
 - ✨ **ARCADIA+** : un interrupteur dans la barre latérale fait passer Arcadia en version immersive : accueil plein écran sur l'illustration du jeu, fond étoilé en profondeur, barre latérale flottante en verre, cartes qui se soulèvent et s'inclinent vers la souris, transitions animées. Les effets se mettent en pause pendant que vous jouez ; sur un PC modeste, gardez le mode léger.
+- 🎬 **Lancement cérémonial** (ARCADIA+) : la jaquette se retourne, des bandes noires de cinéma se referment et le logo du jeu s'affiche en grand pendant le démarrage du jeu (un clic passe l'animation, désactivable dans les réglages).
+- 📅 **Ce jour-là** : l'accueil rappelle tes souvenirs de joueur, « Il y a un an jour pour jour, tu jouais à… », tes records de sessions, ton jeu de cœur.
+- 🍷 **La cave** : les jeux installés jamais lancés ou délaissés depuis plus de 3 mois ressortent sur l'accueil, avec la place qu'occupent ceux jamais lancés (dossiers seulement lus, jamais modifiés).
+- 🧬 **Ton ADN de joueur** : une carte de profil (genres préférés en radar, horloge de tes heures de jeu, calendrier des 6 derniers mois, style de joueur) à enregistrer ou copier en image.
+- 🏅 **Rang Arcadia** : de Recrue à Légende, ton rang monte avec ton temps de jeu, tes parties lancées depuis Arcadia, les jours où tu l'ouvres, tes jeux terminés, tes trophées et tes succès.
 - 🖼️ **Fond d'écran personnalisé** pour l'interface Arcadia : l'image de votre choix, assombrie à votre goût et floutée si vous le souhaitez.
 - 🔄 **Mises à jour automatiques** en un clic.
 

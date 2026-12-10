@@ -74,6 +74,13 @@
                         <Button Grid.Column="1" Style="{StaticResource PlusSwitch}" Width="250" VerticalAlignment="Center"
                                 c:Ui.IsActive="{Binding Settings.ArcadiaPlus}" Command="{Binding ToggleArcadiaPlusCommand}"/>
                     </Grid>
+                    <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding Settings.LaunchCeremony}" Margin="0,14,0,0"
+                              IsEnabled="{Binding Settings.ArcadiaPlus}">
+                        <StackPanel>
+                            <TextBlock Text="Lancement cérémonial" Style="{StaticResource RowTitle}"/>
+                            <TextBlock Text="Avec ARCADIA+, la jaquette se retourne et le logo du jeu s'affiche en grand avant le lancement (environ 2 secondes, un clic passe l'animation)." Style="{StaticResource RowHint}"/>
+                        </StackPanel>
+                    </CheckBox>
                     <Border Style="{StaticResource Divider}"/>
 
                     <!-- Wallpaper of the default interface -->

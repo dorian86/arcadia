@@ -661,6 +661,12 @@
     <DataTemplate DataType="{x:Type vm:OnboardingViewModel}">
         <v:OnboardingDialog/>
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:RankViewModel}">
+        <v:RankDialog/>
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:PlayerDnaViewModel}">
+        <v:PlayerDnaDialog/>
+    </DataTemplate>
 
     <!-- ======================= Toast ======================= -->
     <DataTemplate x:Key="ToastTemplate" DataType="{x:Type vm:ToastMessage}">
