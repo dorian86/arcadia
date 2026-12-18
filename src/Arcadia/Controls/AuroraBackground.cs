@@ -11,8 +11,8 @@ namespace Arcadia.Controls;
 /// Living background of ARCADIA+: soft lights drifting slowly (one takes the colour of the selected game),
 /// two layers of stars rising at different speeds, a light sweep now and then, a halo that follows the mouse
 /// and a vignette. Cheap on purpose: every light is a gradient cached as a small bitmap (BitmapCache) and only
-/// moved by transforms; the animations ask for 30 frames per second; everything stops while paused
-/// (window minimised, a game running, light interface).
+/// moved by transforms, on the shared 30 fps heartbeat (<see cref="AmbientClock"/>); everything stops while paused
+/// (window minimised or not looked at, a game running, light interface).
 /// </summary>
 public sealed class AuroraBackground : Grid
 {
@@ -21,7 +21,6 @@ public sealed class AuroraBackground : Grid
     private const double ParallaxRoom = 70;
     private static readonly Color LogoBlue = Color.FromRgb(0x3D, 0x6B, 0xFF);
 
-    private readonly List<AnimationClock> _clocks = new();
     private readonly List<(Ellipse Blob, Color Color)> _blobs = new();
     private readonly Rectangle _base;
     private readonly Ellipse _ambientBlob;
@@ -34,7 +33,6 @@ public sealed class AuroraBackground : Grid
     private readonly TranslateTransform _sweepMove = new();
     private bool _built;
     private bool _running;
-    private DateTime _lastFollow;
 
     public AuroraBackground()
     {
@@ -260,8 +258,17 @@ public sealed class AuroraBackground : Grid
     }
 
     // ------------------------------------------------------------------------------------
-    // Running
+    // Running: every motion is computed on the shared heartbeat (AmbientClock), 30 frames per second
     // ------------------------------------------------------------------------------------
+
+    private readonly List<Action<double>> _motions = new();
+    private IDisposable? _ticking;
+    private double _lastTick = -1;
+    private Point _spotTarget;
+    private Point _spotPos;
+    private bool _spotShown;
+    private Vector _parallaxTarget;
+    private Vector _parallax;
 
     /// <summary>Starts (or resumes) the animations.</summary>
     public void Start()
@@ -272,9 +279,9 @@ public sealed class AuroraBackground : Grid
         {
             _built = true;
             Build();
-            return;
         }
-        foreach (var c in _clocks) c.Controller?.Resume();
+        _lastTick = -1;
+        _ticking = AmbientClock.Subscribe(Tick);
     }
 
     /// <summary>Freezes the animations where they are (nothing is computed while paused).</summary>
@@ -282,7 +289,8 @@ public sealed class AuroraBackground : Grid
     {
         if (!_running) return;
         _running = false;
-        foreach (var c in _clocks) c.Controller?.Pause();
+        _ticking?.Dispose();
+        _ticking = null;
     }
 
     private void Build()
@@ -293,55 +301,64 @@ public sealed class AuroraBackground : Grid
             var group = (TransformGroup)blob.RenderTransform;
             var scale = (ScaleTransform)group.Children[0];
             var move = (TranslateTransform)group.Children[1];
-            Run(move, TranslateTransform.XProperty, Drift(-(140 + rng.Next(160)), 140 + rng.Next(160), 19 + rng.Next(16)));
-            Run(move, TranslateTransform.YProperty, Drift(-(90 + rng.Next(120)), 90 + rng.Next(120), 23 + rng.Next(14)));
-            var breathe = Drift(0.86, 1.16, 13 + rng.Next(9));
-            Run(scale, ScaleTransform.ScaleXProperty, breathe);
-            Run(scale, ScaleTransform.ScaleYProperty, Drift(0.9, 1.12, 15 + rng.Next(9)));
+            // drawn in the same order as before: the lights keep their paths
+            double x0 = -(140 + rng.Next(160)), x1 = 140 + rng.Next(160), xs = 19 + rng.Next(16);
+            double y0 = -(90 + rng.Next(120)), y1 = 90 + rng.Next(120), ys = 23 + rng.Next(14);
+            double sx = 13 + rng.Next(9), sy = 15 + rng.Next(9);
+            _motions.Add(t =>
+            {
+                move.X = AmbientClock.Drift(t, x0, x1, xs);
+                move.Y = AmbientClock.Drift(t, y0, y1, ys);
+                scale.ScaleX = AmbientClock.Drift(t, 0.86, 1.16, sx);
+                scale.ScaleY = AmbientClock.Drift(t, 0.9, 1.12, sy);
+            });
         }
 
-        Run(LoopOf(_starsFar), TranslateTransform.YProperty, Loop(0, -StarTile, 150));
-        Run(LoopOf(_starsNear), TranslateTransform.YProperty, Loop(0, -StarTile, 70));
-        Run(LoopOf(_bokeh), TranslateTransform.YProperty, Loop(0, -BokehTile, 95));
-        Run(_bokeh, OpacityProperty, Drift(0.6, 1, 9));
-        var twinkle = Drift(0.45, 0.95, 4);
-        Run(_starsNear, OpacityProperty, twinkle);
+        var far = LoopOf(_starsFar);
+        var near = LoopOf(_starsNear);
+        var bokeh = LoopOf(_bokeh);
+        _motions.Add(t =>
+        {
+            far.Y = AmbientClock.Loop(t, 0, -StarTile, 150);
+            near.Y = AmbientClock.Loop(t, 0, -StarTile, 70);
+            bokeh.Y = AmbientClock.Loop(t, 0, -BokehTile, 95);
+            _bokeh.Opacity = AmbientClock.Drift(t, 0.6, 1, 9);
+            _starsNear.Opacity = AmbientClock.Drift(t, 0.45, 0.95, 4); // twinkle
 
-        // sweep: crosses in 3.2 s, then waits (one pass every 16 s)
-        var sweep = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromSeconds(16), RepeatBehavior = RepeatBehavior.Forever };
-        sweep.KeyFrames.Add(new DiscreteDoubleKeyFrame(-900, KeyTime.FromTimeSpan(TimeSpan.Zero)));
-        sweep.KeyFrames.Add(new DiscreteDoubleKeyFrame(-900, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(5))));
-        sweep.KeyFrames.Add(new EasingDoubleKeyFrame(3800, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(8.2)), new SineEase { EasingMode = EasingMode.EaseInOut }));
-        sweep.KeyFrames.Add(new DiscreteDoubleKeyFrame(3800, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(16))));
-        Run(_sweepMove, TranslateTransform.XProperty, sweep);
+            // sweep: crosses in 3.2 s, then waits (one pass every 16 s)
+            var c = t % 16;
+            _sweepMove.X = c < 5 ? -900 : c < 8.2 ? -900 + 4700 * AmbientClock.SineInOut((c - 5) / 3.2) : 3800;
+        });
     }
 
-    private static DoubleAnimation Drift(double from, double to, double seconds) => new(from, to, TimeSpan.FromSeconds(seconds))
+    private void Tick(double t)
     {
-        AutoReverse = true,
-        RepeatBehavior = RepeatBehavior.Forever,
-        EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-    };
+        var dt = _lastTick < 0 ? 0 : Math.Clamp(t - _lastTick, 0, 0.25);
+        _lastTick = t;
+        foreach (var motion in _motions) motion(t);
 
-    private static DoubleAnimation Loop(double from, double to, double seconds) => new(from, to, TimeSpan.FromSeconds(seconds))
-    {
-        RepeatBehavior = RepeatBehavior.Forever,
-    };
-
-    private void Run(Animatable target, DependencyProperty property, AnimationTimeline animation)
-    {
-        Timeline.SetDesiredFrameRate(animation, 30);
-        var clock = animation.CreateClock();
-        target.ApplyAnimationClock(property, clock);
-        _clocks.Add(clock);
+        // the halo and the depth follow the mouse with a soft lag
+        if (_spotShown)
+        {
+            var k = 1 - Math.Exp(-dt / 0.28);
+            _spotPos += (_spotTarget - _spotPos) * k;
+            _spotMove.X = _spotPos.X;
+            _spotMove.Y = _spotPos.Y;
+            if (_spot.Opacity < 1) _spot.Opacity = Math.Min(1, _spot.Opacity + dt / 0.6);
+        }
+        var kp = 1 - Math.Exp(-dt / 0.42);
+        _parallax += (_parallaxTarget - _parallax) * kp;
+        Shift(_starsFar, 14);
+        Shift(_starsNear, 32);
+        Shift(_bokeh, 64);
     }
 
-    private void Run(UIElement target, DependencyProperty property, AnimationTimeline animation)
+    /// <summary>Depth: the nearer a layer, the more it slides against the mouse.</summary>
+    private void Shift(Rectangle layer, double depth)
     {
-        Timeline.SetDesiredFrameRate(animation, 30);
-        var clock = animation.CreateClock();
-        target.ApplyAnimationClock(property, clock);
-        _clocks.Add(clock);
+        var shift = ParallaxOf(layer);
+        shift.X = -_parallax.X * depth;
+        shift.Y = -_parallax.Y * depth * 0.6;
     }
 
     // ------------------------------------------------------------------------------------
@@ -368,24 +385,13 @@ public sealed class AuroraBackground : Grid
     public void Follow(Point p)
     {
         if (!_running) return;
-        var now = DateTime.UtcNow;
-        if ((now - _lastFollow).TotalMilliseconds < 40) return;
-        _lastFollow = now;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        _spotMove.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(p.X - _spot.Width / 2, TimeSpan.FromMilliseconds(900)) { EasingFunction = ease });
-        _spotMove.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(p.Y - _spot.Height / 2, TimeSpan.FromMilliseconds(900)) { EasingFunction = ease });
-        if (_spot.Opacity < 1) _spot.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(600)));
-
-        // depth: the nearer a layer, the more it slides against the mouse
-        if (ActualWidth < 1 || ActualHeight < 1) return;
-        var dx = p.X / ActualWidth - 0.5;
-        var dy = p.Y / ActualHeight - 0.5;
-        foreach (var (layer, depth) in new[] { (_starsFar, 14.0), (_starsNear, 32.0), (_bokeh, 64.0) })
+        _spotTarget = new Point(p.X - _spot.Width / 2, p.Y - _spot.Height / 2);
+        if (!_spotShown)
         {
-            var shift = ParallaxOf(layer);
-            var slow = new CubicEase { EasingMode = EasingMode.EaseOut };
-            shift.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(-dx * depth, TimeSpan.FromMilliseconds(1400)) { EasingFunction = slow });
-            shift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-dy * depth * 0.6, TimeSpan.FromMilliseconds(1400)) { EasingFunction = slow });
+            _spotShown = true;
+            _spotPos = _spotTarget;
         }
+        if (ActualWidth < 1 || ActualHeight < 1) return;
+        _parallaxTarget = new Vector(p.X / ActualWidth - 0.5, p.Y / ActualHeight - 0.5);
     }
 }

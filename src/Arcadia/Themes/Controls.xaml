@@ -132,29 +132,12 @@
         <GradientStop Color="#45FFFFFF" Offset="0.5"/>
         <GradientStop Color="#00FFFFFF" Offset="0.64"/>
     </LinearGradientBrush>
-    <Storyboard x:Key="SheenStoryboard" RepeatBehavior="Forever">
-        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Sheen" Duration="0:0:6"
-                                       Storyboard.TargetProperty="(Border.Background).(Brush.RelativeTransform).(TranslateTransform.X)">
-            <DiscreteDoubleKeyFrame KeyTime="0:0:0" Value="-1.4"/>
-            <DiscreteDoubleKeyFrame KeyTime="0:0:3.6" Value="-1.4"/>
-            <EasingDoubleKeyFrame KeyTime="0:0:4.8" Value="1.4">
-                <EasingDoubleKeyFrame.EasingFunction><SineEase EasingMode="EaseInOut"/></EasingDoubleKeyFrame.EasingFunction>
-            </EasingDoubleKeyFrame>
-            <DiscreteDoubleKeyFrame KeyTime="0:0:6" Value="1.4"/>
-        </DoubleAnimationUsingKeyFrames>
-    </Storyboard>
     <!-- active entry of the sidebar: light coming from the left -->
     <LinearGradientBrush x:Key="NavPillBrush" StartPoint="0,0.5" EndPoint="1,0.5">
         <GradientStop Color="#405C7CFF" Offset="0"/>
         <GradientStop Color="#1A5C7CFF" Offset="0.55"/>
         <GradientStop Color="#055C7CFF" Offset="1"/>
     </LinearGradientBrush>
-    <!-- glow that breathes slowly (play buttons) -->
-    <Storyboard x:Key="PulseStoryboard" RepeatBehavior="Forever" AutoReverse="True">
-        <DoubleAnimation Storyboard.TargetName="Pulse" Storyboard.TargetProperty="Opacity" From="0.15" To="0.75" Duration="0:0:1.8">
-            <DoubleAnimation.EasingFunction><SineEase EasingMode="EaseInOut"/></DoubleAnimation.EasingFunction>
-        </DoubleAnimation>
-    </Storyboard>
 
     <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
         <Setter Property="Foreground" Value="White"/>
@@ -166,7 +149,7 @@
                         <Border x:Name="Glow" Background="{DynamicResource AccentGlow}" Opacity="0" Margin="-16,-10,-16,-16"/>
                         <Border CornerRadius="10" Background="{DynamicResource AccentGradient}"/>
                         <!-- ARCADIA+: a light glides across the button now and then -->
-                        <Border x:Name="Sheen" CornerRadius="10" Opacity="0" IsHitTestVisible="False" Background="{StaticResource SheenBrush}"/>
+                        <Border x:Name="Sheen" CornerRadius="10" Opacity="0" IsHitTestVisible="False" Background="{StaticResource SheenBrush}" c:Fx.Sheen="True"/>
                         <Border x:Name="Shine" CornerRadius="10" Background="White" Opacity="0"/>
                         <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}"
                                     HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -181,12 +164,6 @@
                         </Trigger>
                         <Trigger Property="c:Fx.Plus" Value="True">
                             <Setter TargetName="Sheen" Property="Opacity" Value="1"/>
-                            <Trigger.EnterActions>
-                                <BeginStoryboard x:Name="SheenRun" Storyboard="{StaticResource SheenStoryboard}"/>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <StopStoryboard BeginStoryboardName="SheenRun"/>
-                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Shine" Property="Opacity" Value="0.08"/>
@@ -332,10 +309,10 @@
                 <ControlTemplate TargetType="Button">
                     <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
                         <Grid.RenderTransform><ScaleTransform/></Grid.RenderTransform>
-                        <Border x:Name="Pulse" Background="{DynamicResource AccentGlow}" Opacity="0" Margin="-40,-22,-40,-38" IsHitTestVisible="False"/>
+                        <Border x:Name="Pulse" Background="{DynamicResource AccentGlow}" Opacity="0" Margin="-40,-22,-40,-38" IsHitTestVisible="False" c:Fx.Pulse="True"/>
                         <Border x:Name="Glow" Background="{DynamicResource AccentGlow}" Opacity="0.55" Margin="-26,-10,-26,-26"/>
                         <Border CornerRadius="14" Background="{DynamicResource AccentGradient}"/>
-                        <Border x:Name="Sheen" CornerRadius="14" Opacity="0" IsHitTestVisible="False" Background="{StaticResource SheenBrush}"/>
+                        <Border x:Name="Sheen" CornerRadius="14" Opacity="0" IsHitTestVisible="False" Background="{StaticResource SheenBrush}" c:Fx.Sheen="True"/>
                         <Border CornerRadius="14" BorderThickness="1" BorderBrush="#33FFFFFF"/>
                         <Border x:Name="Shine" CornerRadius="14" Background="White" Opacity="0"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}">
@@ -373,14 +350,6 @@
                         </Trigger>
                         <Trigger Property="c:Fx.Plus" Value="True">
                             <Setter TargetName="Sheen" Property="Opacity" Value="1"/>
-                            <Trigger.EnterActions>
-                                <BeginStoryboard x:Name="PlaySheenRun" Storyboard="{StaticResource SheenStoryboard}"/>
-                                <BeginStoryboard x:Name="PlayPulseRun" Storyboard="{StaticResource PulseStoryboard}"/>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <StopStoryboard BeginStoryboardName="PlaySheenRun"/>
-                                <StopStoryboard BeginStoryboardName="PlayPulseRun"/>
-                            </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -993,7 +962,7 @@
                             </Border.Background>
                         </Border>
                         <!-- turning light around the border while on -->
-                        <Border x:Name="Ring" CornerRadius="14" BorderThickness="1.5" Opacity="0" IsHitTestVisible="False">
+                        <Border x:Name="Ring" CornerRadius="14" BorderThickness="1.5" Opacity="0" IsHitTestVisible="False" c:Fx.SpinPeriod="5">
                             <Border.BorderBrush>
                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
                                     <LinearGradientBrush.RelativeTransform>
@@ -1049,15 +1018,8 @@
                                         <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0.35" Duration="0:0:0.5"/>
                                     </Storyboard>
                                 </BeginStoryboard>
-                                <BeginStoryboard x:Name="PlusSpin">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="Ring" Storyboard.TargetProperty="(Border.BorderBrush).(Brush.RelativeTransform).(RotateTransform.Angle)"
-                                                         From="0" To="360" Duration="0:0:5" RepeatBehavior="Forever"/>
-                                    </Storyboard>
-                                </BeginStoryboard>
                             </Trigger.EnterActions>
                             <Trigger.ExitActions>
-                                <StopStoryboard BeginStoryboardName="PlusSpin"/>
                                 <BeginStoryboard>
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="Knob" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" To="0" Duration="0:0:0.28" EasingFunction="{StaticResource EaseOut}"/>

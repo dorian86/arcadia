@@ -19,10 +19,16 @@ public static class Fx
     // ------------------------------------------------------------------------------------
 
     public static readonly DependencyProperty PlusProperty = DependencyProperty.RegisterAttached(
-        "Plus", typeof(bool), typeof(Fx), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
+        "Plus", typeof(bool), typeof(Fx), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits, OnPlusChanged));
 
     public static bool GetPlus(DependencyObject d) => (bool)d.GetValue(PlusProperty);
     public static void SetPlus(DependencyObject d, bool value) => d.SetValue(PlusProperty, value);
+
+    // called on every element whose inherited value changes: only the ambient ones care
+    private static void OnPlusChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is FrameworkElement el && Ambients.TryGetValue(el, out var state)) UpdateAmbient(el, state);
+    }
 
     // ------------------------------------------------------------------------------------
     // Tilt: a game card leans toward the mouse, with a glare that follows it
@@ -108,58 +114,136 @@ public static class Fx
         });
 
     // ------------------------------------------------------------------------------------
-    // Ken Burns: a slow zoom that drifts back and forth on an illustration
+    // Ambient motions: endless loops driven by the shared heartbeat (AmbientClock), only while ARCADIA+ is on
+    // and the element is shown. They freeze where they are when nobody looks at the window.
     // ------------------------------------------------------------------------------------
 
+    [Flags]
+    private enum Motion { None = 0, KenBurns = 1, Sheen = 2, Pulse = 4, Spin = 8 }
+
+    private sealed class AmbientState
+    {
+        public Motion Motions;
+        public Motion Active; // the motions of the running subscription
+        public IDisposable? Ticking;
+        public double Start;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FrameworkElement, AmbientState> Ambients = new();
+
+    /// <summary>Ken Burns: a slow zoom that drifts back and forth on an illustration.</summary>
     public static readonly DependencyProperty KenBurnsProperty = DependencyProperty.RegisterAttached(
-        "KenBurns", typeof(bool), typeof(Fx), new PropertyMetadata(false, OnKenBurnsChanged));
+        "KenBurns", typeof(bool), typeof(Fx), new PropertyMetadata(false, (d, e) => SetMotion(d, Motion.KenBurns, (bool)e.NewValue)));
 
     public static bool GetKenBurns(DependencyObject d) => (bool)d.GetValue(KenBurnsProperty);
     public static void SetKenBurns(DependencyObject d, bool value) => d.SetValue(KenBurnsProperty, value);
 
-    private static readonly DependencyPropertyDescriptor PlusDescriptor =
-        DependencyPropertyDescriptor.FromProperty(PlusProperty, typeof(FrameworkElement));
+    /// <summary>A light glides across the element's background (a gradient with a TranslateTransform) every 6 s.</summary>
+    public static readonly DependencyProperty SheenProperty = DependencyProperty.RegisterAttached(
+        "Sheen", typeof(bool), typeof(Fx), new PropertyMetadata(false, (d, e) => SetMotion(d, Motion.Sheen, (bool)e.NewValue)));
 
-    private static void OnKenBurnsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    public static bool GetSheen(DependencyObject d) => (bool)d.GetValue(SheenProperty);
+    public static void SetSheen(DependencyObject d, bool value) => d.SetValue(SheenProperty, value);
+
+    /// <summary>A glow that breathes slowly (opacity 0.15 ↔ 0.75 in 1.8 s).</summary>
+    public static readonly DependencyProperty PulseProperty = DependencyProperty.RegisterAttached(
+        "Pulse", typeof(bool), typeof(Fx), new PropertyMetadata(false, (d, e) => SetMotion(d, Motion.Pulse, (bool)e.NewValue)));
+
+    public static bool GetPulse(DependencyObject d) => (bool)d.GetValue(PulseProperty);
+    public static void SetPulse(DependencyObject d, bool value) => d.SetValue(PulseProperty, value);
+
+    /// <summary>Seconds per turn of the light around a border (its BorderBrush has a RotateTransform); 0 = still.</summary>
+    public static readonly DependencyProperty SpinPeriodProperty = DependencyProperty.RegisterAttached(
+        "SpinPeriod", typeof(double), typeof(Fx), new PropertyMetadata(0.0, (d, e) => SetMotion(d, Motion.Spin, (double)e.NewValue > 0)));
+
+    public static double GetSpinPeriod(DependencyObject d) => (double)d.GetValue(SpinPeriodProperty);
+    public static void SetSpinPeriod(DependencyObject d, double value) => d.SetValue(SpinPeriodProperty, value);
+
+    private static void SetMotion(DependencyObject d, Motion motion, bool on)
     {
         if (d is not FrameworkElement el) return;
-        PlusDescriptor.RemoveValueChanged(el, OnKenBurnsPlusChanged);
-        el.IsVisibleChanged -= OnKenBurnsVisible;
-        if ((bool)e.NewValue)
-        {
-            PlusDescriptor.AddValueChanged(el, OnKenBurnsPlusChanged);
-            el.IsVisibleChanged += OnKenBurnsVisible;
-        }
-        UpdateKenBurns(el);
+        var state = Ambients.GetOrCreateValue(el);
+        var before = state.Motions;
+        state.Motions = on ? before | motion : before & ~motion;
+        if (before == Motion.None && state.Motions != Motion.None) el.IsVisibleChanged += OnAmbientVisible;
+        if (before != Motion.None && state.Motions == Motion.None) el.IsVisibleChanged -= OnAmbientVisible;
+        Stop(el, state);
+        UpdateAmbient(el, state);
     }
 
-    private static void OnKenBurnsPlusChanged(object? sender, EventArgs e) { if (sender is FrameworkElement el) UpdateKenBurns(el); }
-    private static void OnKenBurnsVisible(object sender, DependencyPropertyChangedEventArgs e) => UpdateKenBurns((FrameworkElement)sender);
-
-    private static void UpdateKenBurns(FrameworkElement el)
+    private static void OnAmbientVisible(object sender, DependencyPropertyChangedEventArgs e)
     {
-        var on = GetKenBurns(el) && GetPlus(el) && el.IsVisible;
-        if (el.RenderTransform is not ScaleTransform scale || scale.IsFrozen)
-        {
-            if (!on) return;
-            el.RenderTransformOrigin = new Point(0.62, 0.42);
-            el.RenderTransform = scale = new ScaleTransform();
-        }
+        if (sender is FrameworkElement el && Ambients.TryGetValue(el, out var state)) UpdateAmbient(el, state);
+    }
+
+    private static void UpdateAmbient(FrameworkElement el, AmbientState state)
+    {
+        var on = state.Motions != Motion.None && GetPlus(el) && el.IsVisible;
         if (!on)
         {
-            scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-            scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            Stop(el, state);
             return;
         }
-        var zoom = new DoubleAnimation(1.0, 1.09, TimeSpan.FromSeconds(16))
+        if (state.Ticking != null) return;
+        Prepare(el, state.Motions);
+        state.Active = state.Motions;
+        state.Start = AmbientClock.Now;
+        state.Ticking = AmbientClock.Subscribe(t => Animate(el, state, t - state.Start));
+    }
+
+    /// <summary>Leaves the element as the template drew it.</summary>
+    private static void Stop(FrameworkElement el, AmbientState state)
+    {
+        if (state.Ticking == null) return;
+        state.Ticking.Dispose();
+        state.Ticking = null;
+        var was = state.Active;
+        state.Active = Motion.None;
+        if (was.HasFlag(Motion.KenBurns) && el.RenderTransform is ScaleTransform { IsFrozen: false } zoom) zoom.ScaleX = zoom.ScaleY = 1;
+        if (was.HasFlag(Motion.Pulse)) el.ClearValue(UIElement.OpacityProperty);
+        if (was.HasFlag(Motion.Sheen) && SheenShift(el) is { } shift) shift.X = -1.4;
+    }
+
+    /// <summary>Gives the element its own transforms to move (the template's are frozen and shared).</summary>
+    private static void Prepare(FrameworkElement el, Motion motions)
+    {
+        if (motions.HasFlag(Motion.KenBurns) && el.RenderTransform is not ScaleTransform { IsFrozen: false })
         {
-            AutoReverse = true,
-            RepeatBehavior = RepeatBehavior.Forever,
-            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-        };
-        Timeline.SetDesiredFrameRate(zoom, 30);
-        scale.BeginAnimation(ScaleTransform.ScaleXProperty, zoom);
-        scale.BeginAnimation(ScaleTransform.ScaleYProperty, zoom);
+            el.RenderTransformOrigin = new Point(0.62, 0.42);
+            el.RenderTransform = new ScaleTransform();
+        }
+        if (motions.HasFlag(Motion.Sheen) && el is Border { Background: { RelativeTransform: TranslateTransform t } sheen } sb && (sheen.IsFrozen || t.IsFrozen))
+        {
+            var mine = sheen.Clone();
+            mine.RelativeTransform = new TranslateTransform(-1.4, 0);
+            sb.Background = mine;
+        }
+        if (motions.HasFlag(Motion.Spin) && el is Border { BorderBrush: { RelativeTransform: RotateTransform r } ring } rb && (ring.IsFrozen || r.IsFrozen))
+        {
+            var mine = ring.Clone();
+            mine.RelativeTransform = new RotateTransform(0, r.CenterX, r.CenterY);
+            rb.BorderBrush = mine;
+        }
+    }
+
+    private static TranslateTransform? SheenShift(FrameworkElement el) =>
+        el is Border { Background.RelativeTransform: TranslateTransform { IsFrozen: false } t } ? t : null;
+
+    private static void Animate(FrameworkElement el, AmbientState state, double t)
+    {
+        var m = state.Active;
+        if (m.HasFlag(Motion.KenBurns) && el.RenderTransform is ScaleTransform { IsFrozen: false } zoom)
+            zoom.ScaleX = zoom.ScaleY = AmbientClock.Drift(t, 1.0, 1.09, 16);
+        if (m.HasFlag(Motion.Sheen) && SheenShift(el) is { } shift)
+        {
+            // waits 3.6 s off the button, crosses it in 1.2 s, waits again (6 s a turn)
+            var c = t % 6;
+            shift.X = c < 3.6 ? -1.4 : c < 4.8 ? -1.4 + 2.8 * AmbientClock.SineInOut((c - 3.6) / 1.2) : 1.4;
+        }
+        if (m.HasFlag(Motion.Pulse))
+            el.Opacity = AmbientClock.Drift(t, 0.15, 0.75, 1.8);
+        if (m.HasFlag(Motion.Spin) && el is Border { BorderBrush.RelativeTransform: RotateTransform { IsFrozen: false } turn })
+            turn.Angle = AmbientClock.Loop(t, 0, 360, GetSpinPeriod(el));
     }
 
     // ------------------------------------------------------------------------------------

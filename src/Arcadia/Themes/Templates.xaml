@@ -370,9 +370,9 @@
                                     </Storyboard>
                                 </BeginStoryboard>
                                 <BeginStoryboard x:Name="PlusRingSpin">
-                                    <Storyboard>
+                                    <Storyboard Timeline.DesiredFrameRate="30">
                                         <DoubleAnimation Storyboard.TargetName="PlusRing" Storyboard.TargetProperty="(Border.BorderBrush).(Brush.RelativeTransform).(RotateTransform.Angle)"
-                                                         From="0" To="360" Duration="0:0:2.6" RepeatBehavior="Forever" Timeline.DesiredFrameRate="30"/>
+                                                         From="0" To="360" Duration="0:0:2.6" RepeatBehavior="Forever"/>
                                     </Storyboard>
                                 </BeginStoryboard>
                             </MultiTrigger.EnterActions>

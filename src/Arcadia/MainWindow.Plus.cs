@@ -68,6 +68,10 @@ public partial class MainWindow
         _plusWatch.Tick += (_, _) => UpdateAuroraRunning();
         StateChanged += (_, _) => UpdateAuroraRunning();
         IsVisibleChanged += (_, _) => UpdateAuroraRunning();
+        Activated += (_, _) => UpdateAuroraRunning();
+        Deactivated += (_, _) => UpdateAuroraRunning();
+        MouseEnter += (_, _) => UpdateAuroraRunning();
+        MouseLeave += (_, _) => UpdateAuroraRunning();
         MouseMove += (_, e) => { if (Fx.GetPlus(this)) Aurora.Follow(e.GetPosition(Aurora)); };
         PreviewMouseLeftButtonDown += OnPlusClick;
         NavList.SizeChanged += (_, _) => QueueGlider(animate: false);
@@ -95,34 +99,34 @@ public partial class MainWindow
     /// <summary>The living background (and the lights turning around the logo and the sidebar) only move while someone can see them.</summary>
     private void UpdateAuroraRunning()
     {
-        var run = Fx.GetPlus(this) && IsVisible && WindowState != WindowState.Minimized
-                  && !_vm.IsTvMode && !ShellActive && !_vm.Library.Games.Any(g => g.IsRunning);
-        if (run)
+        var shown = Fx.GetPlus(this) && IsVisible && WindowState != WindowState.Minimized
+                    && !_vm.IsTvMode && !ShellActive && !_vm.Library.Games.Any(g => g.IsRunning);
+        // someone looks at the window: it has the focus, or the mouse is over it (e.g. on a second screen);
+        // otherwise every ambient motion freezes where it is and carries on when they come back
+        AmbientClock.Live = shown && (IsActive || IsMouseOver);
+        if (shown)
         {
             Aurora.Start();
-            Spin(LogoSpin, 7);
-            if (_sidebarSpin != null) Spin(_sidebarSpin, 14);
+            _spinning ??= AmbientClock.Subscribe(t =>
+            {
+                LogoSpin.Angle = AmbientClock.Loop(t, 0, 360, 7);
+                if (_sidebarSpin != null) _sidebarSpin.Angle = AmbientClock.Loop(t, 0, 360, 14);
+            });
         }
         else
         {
             Aurora.Pause();
-            LogoSpin.BeginAnimation(RotateTransform.AngleProperty, null);
-            _sidebarSpin?.BeginAnimation(RotateTransform.AngleProperty, null);
+            _spinning?.Dispose();
+            _spinning = null;
         }
     }
 
-    private static void Spin(RotateTransform rotate, double seconds)
-    {
-        if (rotate.HasAnimatedProperties) return;
-        var spin = new DoubleAnimation(0, 360, TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever };
-        Timeline.SetDesiredFrameRate(spin, 30);
-        rotate.BeginAnimation(RotateTransform.AngleProperty, spin);
-    }
+    /// <summary>The lights turning around the logo and the sidebar (on the shared heartbeat).</summary>
+    private IDisposable? _spinning;
 
     /// <summary>The floating sidebar gets an edge of light that slowly turns around it.</summary>
     private void SetSidebarEdge(bool on)
     {
-        _sidebarSpin?.BeginAnimation(RotateTransform.AngleProperty, null);
         _sidebarSpin = null;
         if (!on)
         {
