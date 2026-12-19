@@ -14,7 +14,18 @@ namespace Arcadia.Controls;
 /// </summary>
 public static class ImageLoader
 {
-    private static readonly LruCache Cache = new(400);
+    // decoded pixels are what costs memory (a cover ~0.7 MB, a full-width artwork several MB): the cache is
+    // bounded by their size, not by a number of images
+    private const long CacheBudgetBytes = 96L * 1024 * 1024;
+    private static readonly LruCache Cache = new(400, CacheBudgetBytes);
+    // full-width artwork (home backdrop, game pages) lives apart, a few at a time: it would otherwise push
+    // dozens of covers out of the budget every time the home page turns to another game
+    private const long LargeBytes = 3L * 1024 * 1024;
+    private static readonly LruCache Large = new(4, long.MaxValue);
+
+    private static bool TryGetCached(string key, out BitmapSource value) => Cache.TryGet(key, out value) || Large.TryGet(key, out value);
+
+    private static void AddCached(string key, BitmapSource value) => (LruCache.SizeOf(value) > LargeBytes ? Large : Cache).Add(key, value);
     private static readonly SemaphoreSlim DecodeGate = new(4, 4);
 
     public static readonly DependencyProperty SourceProperty = DependencyProperty.RegisterAttached(
@@ -107,7 +118,7 @@ public static class ImageLoader
         var pixelWidth = decodeWidth > 0 ? (int)Math.Ceiling(decodeWidth * Math.Min(scale, 2)) : 0;
         var key = $"{source}|{pixelWidth}";
 
-        if (Cache.TryGet(key, out var cached))
+        if (TryGetCached(key, out var cached))
         {
             if (fades)
             {
@@ -124,9 +135,43 @@ public static class ImageLoader
         _ = LoadAsync(image, source, pixelWidth, key, token);
     }
 
+    // decodes under way, shared: the home page asks for the same artwork for its two layers at the same moment
+    private static readonly Dictionary<string, Task<BitmapSource?>> InFlight = new();
+
     private static async Task LoadAsync(FrameworkElement image, string source, int pixelWidth, string key, object token)
     {
-        BitmapSource? bitmap = null;
+        BitmapSource? bitmap;
+        var owner = !InFlight.TryGetValue(key, out var pending);
+        if (owner)
+        {
+            pending = FetchAsync(image, source, pixelWidth, token);
+            InFlight[key] = pending;
+        }
+        try { bitmap = await pending!; }
+        catch { bitmap = null; }
+        finally
+        {
+            if (owner) InFlight.Remove(key);
+        }
+
+        if (bitmap == null)
+        {
+            // the shared decode was dropped for the element that started it: decode for this one
+            if (!owner && ReferenceEquals(image.GetValue(TokenProperty), token)) await LoadAsync(image, source, pixelWidth, key, token);
+            return;
+        }
+        if (owner) AddCached(key, bitmap);
+        if (!ReferenceEquals(image.GetValue(TokenProperty), token)) return;
+
+        Assign(image, bitmap);
+        SetIsLoaded(image, true);
+        if (!GetFade(image)) return;
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        image.BeginAnimation(UIElement.OpacityProperty, fade);
+    }
+
+    private static async Task<BitmapSource?> FetchAsync(FrameworkElement image, string source, int pixelWidth, object token)
+    {
         try
         {
             byte[]? bytes;
@@ -145,29 +190,22 @@ public static class ImageLoader
                     return ms.ToArray();
                 });
             }
-            if (bytes == null || bytes.Length == 0) return;
+            if (bytes == null || bytes.Length == 0) return null;
 
+            // the element was given another image meanwhile (page left, card recycled): nothing to decode
+            if (!ReferenceEquals(image.GetValue(TokenProperty), token)) return null;
             await DecodeGate.WaitAsync();
             try
             {
-                bitmap = await Task.Run(() => Decode(bytes, pixelWidth));
+                if (!ReferenceEquals(image.GetValue(TokenProperty), token)) return null;
+                return await Task.Run(() => Decode(bytes, pixelWidth));
             }
             finally { DecodeGate.Release(); }
         }
         catch
         {
-            bitmap = null;
+            return null;
         }
-
-        if (bitmap == null) return;
-        Cache.Add(key, bitmap);
-        if (!ReferenceEquals(image.GetValue(TokenProperty), token)) return;
-
-        Assign(image, bitmap);
-        SetIsLoaded(image, true);
-        if (!GetFade(image)) return;
-        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-        image.BeginAnimation(UIElement.OpacityProperty, fade);
     }
 
     private static BitmapSource? Decode(byte[] bytes, int pixelWidth)
@@ -188,19 +226,36 @@ public static class ImageLoader
         catch { return null; }
     }
 
+    /// <summary>Lets go of every decoded image no element shows any more (Arcadia minimised or in the tray).</summary>
+    public static void Trim()
+    {
+        Cache.Clear();
+        Large.Clear();
+    }
+
     /// <summary>Forgets every cached bitmap for a file (after it was replaced).</summary>
     public static void Invalidate(string? path)
     {
-        if (!string.IsNullOrEmpty(path)) Cache.RemoveWhere(k => k.StartsWith(path + "|", StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrEmpty(path)) return;
+        Cache.RemoveWhere(k => k.StartsWith(path + "|", StringComparison.OrdinalIgnoreCase));
+        Large.RemoveWhere(k => k.StartsWith(path + "|", StringComparison.OrdinalIgnoreCase));
     }
 
     private sealed class LruCache
     {
         private readonly int _capacity;
+        private readonly long _budget;
+        private long _bytes;
         private readonly Dictionary<string, LinkedListNode<(string Key, BitmapSource Value)>> _map = new();
         private readonly LinkedList<(string Key, BitmapSource Value)> _list = new();
 
-        public LruCache(int capacity) => _capacity = capacity;
+        public LruCache(int capacity, long budget)
+        {
+            _capacity = capacity;
+            _budget = budget;
+        }
+
+        public static long SizeOf(BitmapSource b) => (long)b.PixelWidth * b.PixelHeight * Math.Max(1, b.Format.BitsPerPixel / 8);
 
         public bool TryGet(string key, out BitmapSource value)
         {
@@ -217,24 +272,32 @@ public static class ImageLoader
 
         public void Add(string key, BitmapSource value)
         {
-            if (_map.TryGetValue(key, out var existing)) _list.Remove(existing);
+            if (_map.TryGetValue(key, out var existing)) Remove(existing);
             var node = new LinkedListNode<(string, BitmapSource)>((key, value));
             _list.AddFirst(node);
             _map[key] = node;
-            while (_map.Count > _capacity && _list.Last is { } last)
-            {
-                _list.RemoveLast();
-                _map.Remove(last.Value.Key);
-            }
+            _bytes += SizeOf(value);
+            // the newest image always stays, even when bigger than the budget
+            while ((_map.Count > _capacity || _bytes > _budget) && _list.Last is { } last && last != node) Remove(last);
+        }
+
+        private void Remove(LinkedListNode<(string Key, BitmapSource Value)> node)
+        {
+            _list.Remove(node);
+            _map.Remove(node.Value.Key);
+            _bytes -= SizeOf(node.Value.Value);
+        }
+
+        public void Clear()
+        {
+            _list.Clear();
+            _map.Clear();
+            _bytes = 0;
         }
 
         public void RemoveWhere(Func<string, bool> predicate)
         {
-            foreach (var key in _map.Keys.Where(predicate).ToList())
-            {
-                _list.Remove(_map[key]);
-                _map.Remove(key);
-            }
+            foreach (var key in _map.Keys.Where(predicate).ToList()) Remove(_map[key]);
         }
     }
 }

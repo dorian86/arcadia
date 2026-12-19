@@ -41,6 +41,9 @@ public partial class MainWindow : Window
 
         SourceInitialized += OnSourceInitialized;
         StateChanged += (_, _) => UpdateMaximizeGlyph();
+        // minimised or in the tray: the decoded images nobody sees are let go (several dozen MB)
+        StateChanged += (_, _) => { if (WindowState == WindowState.Minimized) ReleaseImages(); };
+        IsVisibleChanged += (_, _) => { if (!IsVisible) ReleaseImages(); };
         Activated += (_, _) => _vm.RecheckPathsQuietly();
         Loaded += (_, _) => PlayStartupAnimation();
         PreviewKeyDown += OnPreviewKeyDown;

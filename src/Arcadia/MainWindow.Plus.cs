@@ -124,6 +124,15 @@ public partial class MainWindow
     /// <summary>The lights turning around the logo and the sidebar (on the shared heartbeat).</summary>
     private IDisposable? _spinning;
 
+    /// <summary>Empties the image cache and gives the freed pixel memory back to Windows.</summary>
+    private static void ReleaseImages()
+    {
+        ImageLoader.Trim();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+    }
+
     /// <summary>The floating sidebar gets an edge of light that slowly turns around it.</summary>
     private void SetSidebarEdge(bool on)
     {

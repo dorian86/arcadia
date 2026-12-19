@@ -44,9 +44,10 @@ public partial class HomeView : UserControl
     {
         if (game == null || game == _shown) return;
         _shown = game;
-        // the framed hero (light interface) and the full-page stage (ARCADIA+) follow the same game
-        CrossFade(_aIsFront ? LayerB : LayerA, _aIsFront ? LayerA : LayerB, game, 1600, animate);
-        CrossFade(_aIsFront ? StageB : StageA, _aIsFront ? StageA : StageB, game, 1920, animate);
+        // the framed hero (light interface) and the full-page stage (ARCADIA+) follow the same game, decoded once
+        // at the same width (one bitmap in memory for both)
+        CrossFade(_aIsFront ? LayerB : LayerA, _aIsFront ? LayerA : LayerB, game, HeroDecodeWidth, animate);
+        CrossFade(_aIsFront ? StageB : StageA, _aIsFront ? StageA : StageB, game, HeroDecodeWidth, animate);
         _aIsFront = !_aIsFront;
 
         if (!animate) return;
@@ -71,6 +72,8 @@ public partial class HomeView : UserControl
     }
 
     /// <summary>Shows <paramref name="game"/> on <paramref name="front"/> and fades <paramref name="back"/> out.</summary>
+    private const int HeroDecodeWidth = 1920;
+
     private static void CrossFade(Border front, Border back, Game game, int decodeWidth, bool animate)
     {
         // Hero artwork, or the cover decoded tiny and stretched: a soft blur for free (no BlurEffect)
@@ -85,7 +88,10 @@ public partial class HomeView : UserControl
         var duration = TimeSpan.FromMilliseconds(animate ? 750 : 0);
         var ease = new CubicEase { EasingMode = EasingMode.EaseInOut };
         front.BeginAnimation(OpacityProperty, new DoubleAnimation(0, game.HasHero ? 1 : 0.7, duration) { EasingFunction = ease });
-        back.BeginAnimation(OpacityProperty, new DoubleAnimation(0, duration) { EasingFunction = ease, BeginTime = TimeSpan.FromMilliseconds(animate ? 250 : 0) });
+        var fadeOut = new DoubleAnimation(0, duration) { EasingFunction = ease, BeginTime = TimeSpan.FromMilliseconds(animate ? 250 : 0) };
+        // once hidden, the previous artwork is let go (a full-width image weighs several MB)
+        fadeOut.Completed += (_, _) => { if (Panel.GetZIndex(back) == 0) ImageLoader.SetSource(back, null); };
+        back.BeginAnimation(OpacityProperty, fadeOut);
     }
 
     // ------------------------------------------------------------------------------------
