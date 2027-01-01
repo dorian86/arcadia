@@ -364,7 +364,6 @@ public partial class MainViewModel : ObservableObject
         if (value is Section.Home or Section.Settings or Section.Stats && !string.IsNullOrEmpty(SearchText)) SearchText = "";
         DetailGame = null;
         ClearSelection();
-        if (value == Section.Stats) Stats = BuildStats(Library.Games.ToList());
         OnPropertyChanged(nameof(IsLibrarySection));
         OnPropertyChanged(nameof(ShowMissingFilter));
         OnPropertyChanged(nameof(IsCollectionSection));

@@ -102,7 +102,6 @@
     <conv:CountToBadgeConverter x:Key="CountToBadge"/>
     <conv:NameToBrushConverter x:Key="NameToBrush"/>
     <conv:InitialsConverter x:Key="Initials"/>
-    <c:GapToMarginConverter x:Key="GapToMargin"/>
     <conv:SameMultiConverter x:Key="SameMulti"/>
     <conv:EqualsMultiConverter x:Key="EqualsMulti"/>
     <conv:CountToBoolConverter x:Key="CountToBool"/>

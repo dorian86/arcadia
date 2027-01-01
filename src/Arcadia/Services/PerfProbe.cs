@@ -15,8 +15,8 @@ public static class PerfProbe
             .FirstOrDefault();
         if (sv == null) return "PERF no scrollable list";
 
-        var frames = 0;
-        var worst = 0.0;
+        var times = new List<double>();
+        const double speed = 3500; // px/s: a brisk wheel scroll, the same distance whatever the frame rate
         var last = TimeSpan.Zero;
         var direction = 1.0;
         var tier = RenderCapability.Tier >> 16;
@@ -27,10 +27,10 @@ public static class PerfProbe
         {
             var t = ((RenderingEventArgs)e).RenderingTime;
             if (t == last) return;
-            if (last != TimeSpan.Zero) worst = Math.Max(worst, (t - last).TotalMilliseconds);
+            var dt = last == TimeSpan.Zero ? 0 : (t - last).TotalMilliseconds;
+            if (last != TimeSpan.Zero) times.Add(dt);
             last = t;
-            frames++;
-            var next = sv.VerticalOffset + 22 * direction;
+            var next = sv.VerticalOffset + speed * Math.Min(dt, 50) / 1000 * direction;
             if (next >= sv.ScrollableHeight || next <= 0) direction = -direction;
             sv.ScrollToVerticalOffset(Math.Clamp(next, 0, sv.ScrollableHeight));
             if ((DateTime.UtcNow - start).TotalSeconds >= seconds) tcs.TrySetResult();
@@ -40,8 +40,9 @@ public static class PerfProbe
         await tcs.Task;
         CompositionTarget.Rendering -= OnRendering;
         sv.ScrollToVerticalOffset(0);
-        var fps = frames / seconds;
-        return $"PERF fps={fps:0.0} worstFrame={worst:0}ms renderTier={tier} frames={frames}";
+        times.Sort();
+        double At(double p) => times.Count == 0 ? 0 : times[(int)Math.Min(times.Count - 1, times.Count * p)];
+        return $"PERF fps={times.Count / seconds:0.0} p95={At(0.95):0.0}ms p99={At(0.99):0.0}ms worstFrame={At(1):0}ms over25ms={times.Count(t => t > 25)} renderTier={tier}";
     }
 
     /// <summary>Time to show each page (until the interface is idle again), and to type a search.</summary>
@@ -55,8 +56,16 @@ public static class PerfProbe
             await window.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ContextIdle);
             return sw.ElapsedMilliseconds;
         }
-        foreach (var section in new[] { ViewModels.Section.All, ViewModels.Section.NotInstalled, ViewModels.Section.Home, ViewModels.Section.Stats, ViewModels.Section.All, ViewModels.Section.Favorites })
-            lines.Add($"{section}={await Measure(() => vm.NavigateCommand.Execute(section))}ms");
+        // twice: the first round builds the pages, the second one is what is felt afterwards
+        for (var round = 1; round <= 2; round++)
+        {
+            lines.Add($"[{round}]");
+            foreach (var section in new[] { ViewModels.Section.All, ViewModels.Section.NotInstalled, ViewModels.Section.Home, ViewModels.Section.Stats, ViewModels.Section.Favorites })
+            {
+                lines.Add($"{section}={await Measure(() => vm.NavigateCommand.Execute(section))}ms");
+                await Task.Delay(700); // the page's entrance animation
+            }
+        }
         foreach (var text in new[] { "h", "ho", "hol", "" })
             lines.Add($"search '{text}'={await Measure(() => { vm.SearchText = text; vm.Refresh(); })}ms");
         return "PERF navigation " + string.Join(" ", lines);

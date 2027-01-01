@@ -1,12 +1,13 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Media;
 using Arcadia.Models;
 
 namespace Arcadia.Controls;
 
-public sealed class GameRow
+/// <summary>A line of the grid. It is updated in place (<see cref="Update"/>), so the cards on screen are kept.</summary>
+public sealed class GameRow : INotifyPropertyChanged
 {
     public GameRow(IReadOnlyList<Game> items, int columns, double gap, Thickness margin)
     {
@@ -16,16 +17,23 @@ public sealed class GameRow
         Margin = margin;
     }
 
-    public Thickness Margin { get; }
+    public Thickness Margin { get; private set; }
+    public IReadOnlyList<Game> Items { get; private set; }
+    public int Columns { get; private set; }
+    public double Gap { get; private set; }
 
-    public IReadOnlyList<Game> Items { get; }
-    public int Columns { get; }
-    public double Gap { get; }
+    public event PropertyChangedEventHandler? PropertyChanged;
 
-    /// <summary>Same games in the same order, same layout: the row on screen can be kept.</summary>
-    public bool SameAs(GameRow other) =>
-        Columns == other.Columns && Gap.Equals(other.Gap) && Margin == other.Margin
-        && Items.Count == other.Items.Count && Items.SequenceEqual(other.Items);
+    /// <summary>Takes the content of <paramref name="other"/>; only what differs is announced.</summary>
+    public void Update(GameRow other)
+    {
+        if (Columns != other.Columns) { Columns = other.Columns; Raise(nameof(Columns)); }
+        if (!Gap.Equals(other.Gap)) { Gap = other.Gap; Raise(nameof(Gap)); }
+        if (Margin != other.Margin) { Margin = other.Margin; Raise(nameof(Margin)); }
+        if (!Items.SequenceEqual(other.Items)) { Items = other.Items; Raise(nameof(Items)); }
+    }
+
+    private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
 /// <summary>
@@ -72,15 +80,6 @@ public class GameGrid : Control
         set => SetValue(GapProperty, value);
     }
 
-    public static readonly DependencyProperty ItemTemplateProperty = DependencyProperty.Register(
-        nameof(ItemTemplate), typeof(DataTemplate), typeof(GameGrid), new PropertyMetadata(null));
-
-    public DataTemplate? ItemTemplate
-    {
-        get => (DataTemplate?)GetValue(ItemTemplateProperty);
-        set => SetValue(ItemTemplateProperty, value);
-    }
-
     public override void OnApplyTemplate()
     {
         base.OnApplyTemplate();
@@ -119,7 +118,6 @@ public class GameGrid : Control
         if (columns == 0) return;
         if (!force && columns == _columns) return;
 
-        var columnsChanged = columns != _columns;
         _columns = columns;
         var games = Games ?? Array.Empty<Game>();
         var rows = new List<GameRow>((games.Count + columns - 1) / columns);
@@ -135,36 +133,25 @@ public class GameGrid : Control
             rows.Add(new GameRow(slice, columns, Gap, margin));
         }
 
-        // Same width: only the rows that changed are replaced (a renamed game, a new cover…), so the cards
-        // already on screen are kept instead of being rebuilt — 1000-game libraries stay fluid.
-        if (!columnsChanged && _rows != null && ReferenceEquals(_host.ItemsSource, _rows))
+        // The rows are updated in place: only what changed is refreshed, and the cards already built are reused
+        // (another list, a new order, a renamed game, a resized window…) — 1000-game libraries stay fluid.
+        if (_rows != null && ReferenceEquals(_host.ItemsSource, _rows))
         {
             for (var i = 0; i < rows.Count; i++)
             {
-                if (i < _rows.Count)
-                {
-                    if (!_rows[i].SameAs(rows[i])) _rows[i] = rows[i];
-                }
+                if (i < _rows.Count) _rows[i].Update(rows[i]);
                 else _rows.Add(rows[i]);
             }
-            while (_rows.Count > rows.Count) _rows.RemoveAt(_rows.Count - 1);
+            // a shorter list: the first lines stay, empty (no height), so their cards are there for the next list
+            while (_rows.Count > Math.Max(rows.Count, KeptRows)) _rows.RemoveAt(_rows.Count - 1);
+            for (var i = rows.Count; i < _rows.Count; i++)
+                _rows[i].Update(new GameRow(Array.Empty<Game>(), columns, Gap, new Thickness()));
             return;
         }
         _rows = new System.Collections.ObjectModel.ObservableCollection<GameRow>(rows);
         _host.ItemsSource = _rows;
     }
 
+    private const int KeptRows = 8; // about a screen and its margins
     private System.Collections.ObjectModel.ObservableCollection<GameRow>? _rows;
-}
-
-/// <summary>Turns the grid gap into the margin of each card cell.</summary>
-public sealed class GapToMarginConverter : IValueConverter
-{
-    public object Convert(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture)
-    {
-        var gap = value is double d ? d : 20;
-        return new Thickness(gap / 2, 0, gap / 2, gap + 4);
-    }
-
-    public object ConvertBack(object? value, Type targetType, object? parameter, System.Globalization.CultureInfo culture) => Binding.DoNothing;
 }

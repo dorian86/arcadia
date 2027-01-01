@@ -27,24 +27,7 @@
                       Margin="-18,-16,-18,-8">
             <!-- The room for the hover zoom must be INSIDE the scrolled content: a ScrollViewer clips to its
                  content area, so its own Padding would not keep the enlarged cover from being cut. -->
-            <ItemsControl x:Name="Items" ItemTemplate="{StaticResource GameCardTemplate}" Focusable="False" Margin="18,16,18,8">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal"/>
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemContainerStyle>
-                    <Style TargetType="ContentPresenter">
-                        <Setter Property="Width" Value="172"/>
-                        <Setter Property="Margin" Value="0,0,20,0"/>
-                        <Style.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Panel.ZIndex" Value="1"/>
-                            </Trigger>
-                        </Style.Triggers>
-                    </Style>
-                </ItemsControl.ItemContainerStyle>
-            </ItemsControl>
+            <c:CardPanel x:Name="Items" ItemTemplate="{StaticResource GameCardTemplate}" CardWidth="172" Gap="20" HorizontalAlignment="Left" Margin="18,16,18,8"/>
         </ScrollViewer>
     </StackPanel>
 </UserControl>

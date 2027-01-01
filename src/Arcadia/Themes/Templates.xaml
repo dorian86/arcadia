@@ -201,54 +201,95 @@
                                     <Border x:Name="Glare" CornerRadius="12" Opacity="0" IsHitTestVisible="False"/>
 
                                     <!-- Missing file -->
-                                    <Border CornerRadius="12" Background="#A6080A0E" Visibility="{Binding IsMissing, Converter={StaticResource BoolToVis}}">
-                                        <Border CornerRadius="8" Background="#E61A1F2B" BorderBrush="#66FFB547" BorderThickness="1"
-                                                HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="8,4">
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="&#xE7BA;" Style="{StaticResource Glyph}" FontSize="11" Foreground="{StaticResource Warning}"/>
-                                                <TextBlock Text="Introuvable" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Warning}" Margin="6,0,0,0"/>
-                                            </StackPanel>
-                                        </Border>
-                                    </Border>
+                                    <c:Lazy When="{Binding IsMissing}">
+                                        <c:Lazy.Template>
+                                            <DataTemplate>
+                                            <Border CornerRadius="12" Background="#A6080A0E">
+                                                <Border CornerRadius="8" Background="#E61A1F2B" BorderBrush="#66FFB547" BorderThickness="1"
+                                                        HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="8,4">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="&#xE7BA;" Style="{StaticResource Glyph}" FontSize="11" Foreground="{StaticResource Warning}"/>
+                                                        <TextBlock Text="Introuvable" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource Warning}" Margin="6,0,0,0"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Border>
+                                            </DataTemplate>
+                                        </c:Lazy.Template>
+                                    </c:Lazy>
 
                                     <!-- Badges -->
-                                    <Border x:Name="NewBadge" CornerRadius="7" Background="{DynamicResource AccentGradient}" Padding="8,3"
-                                            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10"
-                                            Visibility="{Binding IsNew, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="NOUVEAU" FontSize="10" FontWeight="Bold" Foreground="White"/>
-                                    </Border>
-                                    <Border CornerRadius="7" Background="#E6141822" BorderBrush="#663DDC97" BorderThickness="1" Padding="8,3"
-                                            HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10"
-                                            Visibility="{Binding IsRunning, Converter={StaticResource BoolToVis}}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" VerticalAlignment="Center"/>
-                                            <TextBlock Text="En cours" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Success}" Margin="6,0,0,0"/>
-                                        </StackPanel>
-                                    </Border>
+                                    <c:Lazy x:Name="NewBadge" When="{Binding IsNew}">
+                                        <c:Lazy.Template>
+                                            <DataTemplate>
+                                            <Border CornerRadius="7" Background="{DynamicResource AccentGradient}" Padding="8,3"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10">
+                                                <TextBlock Text="NOUVEAU" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                                            </Border>
+                                            </DataTemplate>
+                                        </c:Lazy.Template>
+                                    </c:Lazy>
+                                    <c:Lazy When="{Binding IsRunning}">
+                                        <c:Lazy.Template>
+                                            <DataTemplate>
+                                            <Border CornerRadius="7" Background="#E6141822" BorderBrush="#663DDC97" BorderThickness="1" Padding="8,3"
+                                                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Ellipse Width="7" Height="7" Fill="{StaticResource Success}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="En cours" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource Success}" Margin="6,0,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            </DataTemplate>
+                                        </c:Lazy.Template>
+                                    </c:Lazy>
                                     <!-- in a launcher's library, not installed on this PC -->
-                                    <Border CornerRadius="7" Padding="7,3" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10"
-                                            Background="#E6141822" BorderThickness="1" BorderBrush="#40FFFFFF" IsHitTestVisible="False"
-                                            Visibility="{Binding IsNotInstalled, Converter={StaticResource BoolToVis}}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE896;" Style="{StaticResource Glyph}" FontSize="9.5" Foreground="White"/>
-                                            <TextBlock Text="Non installé" FontSize="10.5" FontWeight="SemiBold" Foreground="White" Margin="5,0,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-                                    <Border x:Name="StatusBadge" CornerRadius="7" Padding="7,3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10"
-                                            Background="#E6141822" BorderThickness="1" BorderBrush="#40FFFFFF"
-                                            Visibility="{Binding HasStatusBadge, Converter={StaticResource BoolToVis}}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock x:Name="StatusIcon" Text="{Binding StatusGlyph}" Style="{StaticResource Glyph}" FontSize="9.5" Foreground="White"/>
-                                            <TextBlock Text="{Binding StatusLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="White" Margin="5,0,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-                                    <c:Spinner HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10" Width="16" Height="16"
-                                               Visibility="{Binding IsFetching, Converter={StaticResource BoolToVis}}"/>
-                                    <Border x:Name="FavMark" Width="26" Height="26" CornerRadius="13" Background="#B30A0C11"
-                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10"
-                                            Visibility="{Binding IsFavorite, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="&#xEB52;" Style="{StaticResource Glyph}" FontSize="11" Foreground="{StaticResource Favorite}"/>
-                                    </Border>
+                                    <c:Lazy When="{Binding IsNotInstalled}">
+                                        <c:Lazy.Template>
+                                            <DataTemplate>
+                                            <Border CornerRadius="7" Padding="7,3" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10"
+                                                    Background="#E6141822" BorderThickness="1" BorderBrush="#40FFFFFF" IsHitTestVisible="False">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE896;" Style="{StaticResource Glyph}" FontSize="9.5" Foreground="White"/>
+                                                    <TextBlock Text="Non installé" FontSize="10.5" FontWeight="SemiBold" Foreground="White" Margin="5,0,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                            </DataTemplate>
+                                        </c:Lazy.Template>
+                                    </c:Lazy>
+                                    <c:Lazy x:Name="StatusBadge" When="{Binding HasStatusBadge}">
+                                        <c:Lazy.Template>
+                                            <DataTemplate>
+                                            <Border x:Name="Badge" CornerRadius="7" Padding="7,3" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10"
+                                                    Background="#E6141822" BorderThickness="1" BorderBrush="#40FFFFFF">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding StatusGlyph}" Style="{StaticResource Glyph}" FontSize="9.5" Foreground="White"/>
+                                                    <TextBlock Text="{Binding StatusLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="White" Margin="5,0,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Status}" Value="Finished">
+                                                        <Setter TargetName="Badge" Property="Background" Value="#E61F7A55"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </c:Lazy.Template>
+                                    </c:Lazy>
+                                    <c:Lazy When="{Binding IsFetching}">
+                                        <c:Lazy.Template>
+                                            <DataTemplate>
+                                            <c:Spinner HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="10" Width="16" Height="16"/>
+                                            </DataTemplate>
+                                        </c:Lazy.Template>
+                                    </c:Lazy>
+                                    <c:Lazy x:Name="FavMark" When="{Binding IsFavorite}">
+                                        <c:Lazy.Template>
+                                            <DataTemplate>
+                                            <Border Width="26" Height="26" CornerRadius="13" Background="#B30A0C11"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10">
+                                                <TextBlock Text="&#xEB52;" Style="{StaticResource Glyph}" FontSize="11" Foreground="{StaticResource Favorite}"/>
+                                            </Border>
+                                            </DataTemplate>
+                                        </c:Lazy.Template>
+                                    </c:Lazy>
 
                                     <!-- Hover ring + actions (not created until hovered) -->
                                     <Border x:Name="Hairline" CornerRadius="12" BorderThickness="1" BorderBrush="{StaticResource HairlineLight}"/>
@@ -280,13 +321,19 @@
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" ToolTip="Favori"/>
 
                                     <!-- Selection -->
-                                    <Border CornerRadius="14" BorderThickness="3" Margin="-3" BorderBrush="{DynamicResource AccentGradient}"
-                                            Visibility="{Binding IsSelected, Converter={StaticResource BoolToVis}}" IsHitTestVisible="False"/>
-                                    <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource AccentGradient}" Margin="9"
-                                            HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False"
-                                            Visibility="{Binding IsSelected, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="&#xE73E;" Style="{StaticResource Glyph}" FontSize="13" Foreground="White"/>
-                                    </Border>
+                                    <c:Lazy When="{Binding IsSelected}">
+                                        <c:Lazy.Template>
+                                            <DataTemplate>
+                                            <Grid>
+                                                <Border CornerRadius="14" BorderThickness="3" Margin="-3" BorderBrush="{DynamicResource AccentGradient}" IsHitTestVisible="False"/>
+                                                <Border Width="28" Height="28" CornerRadius="14" Background="{DynamicResource AccentGradient}" Margin="9"
+                                                        HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False">
+                                                    <TextBlock Text="&#xE73E;" Style="{StaticResource Glyph}" FontSize="13" Foreground="White"/>
+                                                </Border>
+                                            </Grid>
+                                            </DataTemplate>
+                                        </c:Lazy.Template>
+                                    </c:Lazy>
                                 </Grid>
                             </c:AspectRatioBox>
                         </Grid>
@@ -315,9 +362,6 @@
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsRunning}" Value="True">
                             <Setter TargetName="StatusBadge" Property="Visibility" Value="Collapsed"/>
-                        </DataTrigger>
-                        <DataTrigger Binding="{Binding Status}" Value="Finished">
-                            <Setter TargetName="StatusBadge" Property="Background" Value="#E61F7A55"/>
                         </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="PlayBtn" Property="Visibility" Value="Visible"/>
@@ -407,7 +451,6 @@
         <!-- Top padding leaves room for the hover zoom of the largest card size (280 px → 11 px overflow) -->
         <Setter Property="Padding" Value="40,18,40,110"/>
         <Setter Property="Focusable" Value="False"/>
-        <Setter Property="ItemTemplate" Value="{StaticResource GameCardTemplate}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="c:GameGrid">
@@ -443,24 +486,7 @@
                         </ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="{x:Type c:GameRow}">
-                                <ItemsControl ItemsSource="{Binding Items}" Margin="{Binding Margin}" Focusable="False"
-                                              ItemTemplate="{Binding ItemTemplate, RelativeSource={RelativeSource AncestorType=c:GameGrid}}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Rows="1" Columns="{Binding Columns}"/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemContainerStyle>
-                                        <Style TargetType="ContentPresenter">
-                                            <Setter Property="Margin" Value="{Binding Gap, RelativeSource={RelativeSource AncestorType=c:GameGrid}, Converter={StaticResource GapToMargin}}"/>
-                                            <Style.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter Property="Panel.ZIndex" Value="1"/>
-                                                </Trigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ItemsControl.ItemContainerStyle>
-                                </ItemsControl>
+                                <c:CardPanel ItemTemplate="{StaticResource GameCardTemplate}"/>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

@@ -45,7 +45,7 @@ public partial class GameShelf : UserControl
 
     private void OnGamesChanged(IReadOnlyList<Game>? games)
     {
-        Items.ItemsSource = games;
+        Items.Items = games;
         var count = games?.Count ?? 0;
         CountText.Text = count.ToString();
         Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
